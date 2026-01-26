@@ -1,0 +1,29 @@
+import { Module } from '@nestjs/common';
+import { BullModule } from '@nestjs/bullmq';
+import { QUEUES } from './queues';
+import { ScrapeProcessor } from './processors/scrape.processor';
+import { EnrichProcessor } from './processors/enrich.processor';
+import { ExportProcessor } from './processors/export.processor';
+import { GooglePlacesService } from './services/google-places.service';
+import { AIEnrichService } from './services/ai-enrich.service';
+import { CreditsModule } from '../credits/credits.module';
+
+@Module({
+  imports: [
+    CreditsModule,
+    BullModule.registerQueue(
+      { name: QUEUES.SCRAPE },
+      { name: QUEUES.ENRICH },
+      { name: QUEUES.EXPORT },
+    ),
+  ],
+  providers: [
+    ScrapeProcessor,
+    EnrichProcessor,
+    ExportProcessor,
+    GooglePlacesService,
+    AIEnrichService,
+  ],
+  exports: [GooglePlacesService, AIEnrichService],
+})
+export class WorkersModule {}

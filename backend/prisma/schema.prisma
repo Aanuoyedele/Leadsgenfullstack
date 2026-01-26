@@ -1,0 +1,377 @@
+// Prisma Schema for LeadGen SaaS
+// Multi-tenant architecture with credit-based billing
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// TENANT & USER MANAGEMENT
+// ============================================
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  logoUrl   String?
+  settings  Json     @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  memberships    Membership[]
+  subscription   Subscription?
+  creditBalance  CreditBalance?
+  creditTxns     CreditTransaction[]
+  scrapeJobs     ScrapeJob[]
+  leads          Lead[]
+  savedLists     SavedList[]
+  exports        Export[]
+  apiKeys        ApiKey[]
+  usageLogs      UsageLog[]
+
+  @@map("organizations")
+}
+
+model User {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  passwordHash    String
+  name            String?
+  avatarUrl       String?
+  emailVerifiedAt DateTime?
+  lastLoginAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  // Relations
+  memberships Membership[]
+  scrapeJobs  ScrapeJob[]
+  savedLists  SavedList[]
+  exports     Export[]
+  usageLogs   UsageLog[]
+
+  @@map("users")
+}
+
+model Membership {
+  id             String   @id @default(cuid())
+  userId         String
+  organizationId String
+  role           String   @default("member") // owner, admin, member
+  createdAt      DateTime @default(now())
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, organizationId])
+  @@index([userId])
+  @@index([organizationId])
+  @@map("memberships")
+}
+
+// ============================================
+// BILLING & CREDITS
+// ============================================
+
+model Plan {
+  id             String   @id @default(cuid())
+  name           String
+  stripePriceId  String?  @unique
+  monthlyCredits Int      @default(0)
+  priceCents     Int      @default(0)
+  features       Json     @default("{}")
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  subscriptions Subscription[]
+
+  @@map("plans")
+}
+
+model Subscription {
+  id                   String    @id @default(cuid())
+  organizationId       String    @unique
+  planId               String
+  stripeSubscriptionId String?   @unique
+  stripeCustomerId     String?
+  status               String    @default("active") // active, past_due, canceled, paused
+  currentPeriodStart   DateTime?
+  currentPeriodEnd     DateTime?
+  cancelAt             DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  plan         Plan         @relation(fields: [planId], references: [id])
+
+  @@index([stripeSubscriptionId])
+  @@map("subscriptions")
+}
+
+model CreditBalance {
+  id              String   @id @default(cuid())
+  organizationId  String   @unique
+  availableCredits Int     @default(0)
+  reservedCredits  Int     @default(0)
+  lifetimeCredits  Int     @default(0)
+  updatedAt       DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("credit_balances")
+}
+
+model CreditTransaction {
+  id             String   @id @default(cuid())
+  organizationId String
+  amount         Int // positive = add, negative = deduct
+  type           String // subscription_grant, job_reserve, job_finalize, refund, admin_adjust
+  referenceId    String? // job_id, subscription_id, etc.
+  description    String?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@map("credit_transactions")
+}
+
+// ============================================
+// SCRAPE JOBS & LEADS
+// ============================================
+
+model ScrapeJob {
+  id             String    @id @default(cuid())
+  organizationId String
+  userId         String
+
+  // Job Configuration
+  keywords String[]
+  location String
+  filters  Json     @default("{}")
+
+  // Status & Progress
+  status         String @default("pending") // pending, queued, running, paused, completed, failed, canceled
+  progress       Int    @default(0)
+  leadsFound     Int    @default(0)
+  leadsEnriched  Int    @default(0)
+  estimatedLeads Int    @default(0)
+
+  // Credit Tracking
+  creditsReserved Int @default(0)
+  creditsUsed     Int @default(0)
+
+  // Timing
+  startedAt   DateTime?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Error Handling
+  errorMessage String?
+  retryCount   Int     @default(0)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id])
+  leads        Lead[]
+  exports      Export[]
+
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@index([status])
+  @@map("scrape_jobs")
+}
+
+model Lead {
+  id             String  @id @default(cuid())
+  organizationId String
+  jobId          String?
+
+  // Core Data
+  name     String
+  category String?
+  address  String?
+  phone    String?
+  email    String?
+  website  String?
+
+  // Google Places Data
+  placeId     String?
+  rating      Decimal? @db.Decimal(2, 1)
+  reviewCount Int?
+  latitude    Decimal? @db.Decimal(10, 7)
+  longitude   Decimal? @db.Decimal(10, 7)
+
+  // Enrichment
+  aiScore          Int?
+  niche            String?
+  businessSize     String?
+  enrichmentStatus String   @default("pending") // pending, enriched, failed, skipped
+  enrichedAt       DateTime?
+
+  // Metadata
+  rawData   Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Dedupe hash (computed at application level)
+  dedupeHash String?
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  job          ScrapeJob?        @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  enrichments  LeadEnrichment[]
+  savedListLeads SavedListLead[]
+
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@index([jobId])
+  @@index([organizationId, placeId])
+  @@unique([organizationId, dedupeHash])
+  @@map("leads")
+}
+
+model LeadEnrichment {
+  id     String @id @default(cuid())
+  leadId String
+
+  // Extracted Data
+  extractedEmails String[]
+  extractedPhones String[]
+  socialLinks     Json?
+
+  // AI Analysis
+  businessSummary     String?
+  nicheClassification String?
+  qualityScore        Int?
+  confidence          Decimal? @db.Decimal(3, 2)
+
+  // Source
+  source      String? // regex, openai, claude
+  rawResponse Json?
+
+  createdAt DateTime @default(now())
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId])
+  @@map("lead_enrichments")
+}
+
+// ============================================
+// EXPORTS & FILES
+// ============================================
+
+model Export {
+  id             String  @id @default(cuid())
+  organizationId String
+  userId         String
+  jobId          String?
+  listId         String?
+
+  format        String // csv, xlsx, json
+  status        String @default("pending") // pending, processing, completed, failed
+  fileUrl       String?
+  fileSizeBytes BigInt?
+  rowCount      Int?
+  expiresAt     DateTime?
+  createdAt     DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id])
+  job          ScrapeJob?   @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  list         SavedList?   @relation(fields: [listId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@map("exports")
+}
+
+model SavedList {
+  id             String  @id @default(cuid())
+  organizationId String
+  userId         String
+  name           String
+  description    String?
+  leadCount      Int     @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User            @relation(fields: [userId], references: [id])
+  leads        SavedListLead[]
+  exports      Export[]
+
+  @@index([organizationId])
+  @@map("saved_lists")
+}
+
+model SavedListLead {
+  listId  String
+  leadId  String
+  addedAt DateTime @default(now())
+
+  list SavedList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  lead Lead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@id([listId, leadId])
+  @@map("saved_list_leads")
+}
+
+// ============================================
+// API KEYS & WEBHOOKS
+// ============================================
+
+model ApiKey {
+  id             String    @id @default(cuid())
+  organizationId String
+  name           String
+  keyHash        String // bcrypt hash
+  keyPrefix      String // first 8 chars for identification
+  scopes         String[]  @default(["read"])
+  lastUsedAt     DateTime?
+  expiresAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([keyPrefix])
+  @@map("api_keys")
+}
+
+model WebhookEvent {
+  id           String   @id @default(cuid())
+  source       String // stripe, internal
+  eventType    String
+  payload      Json
+  processed    Boolean  @default(false)
+  errorMessage String?
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("webhook_events")
+}
+
+// ============================================
+// USAGE & AUDIT LOGS
+// ============================================
+
+model UsageLog {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String?
+  action         String
+  resourceType   String?
+  resourceId     String?
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User?        @relation(fields: [userId], references: [id])
+
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@map("usage_logs")
+}
