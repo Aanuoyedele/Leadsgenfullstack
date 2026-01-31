@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { 
   Search, 
@@ -13,7 +13,8 @@ import {
   ExternalLink,
   Loader2,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Filter
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { api } from '@/lib/api';
@@ -34,7 +35,7 @@ interface Lead {
   placeId?: string;
 }
 
-export default function ExplorePage() {
+function ExploreContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const jobId = searchParams.get('jobId');
@@ -111,24 +112,23 @@ export default function ExplorePage() {
   if (authLoading) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        <Loader2 className="w-8 h-8 animate-spin text-[#6366f1]" />
       </div>
     );
   }
 
   return (
-    <div className="p-4 md:p-8">
+    <div className="p-6 lg:p-8">
+      {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between mb-8">
         <div>
-          <h1 className="text-3xl font-bold mb-1">Explore Leads</h1>
-          <p className="text-muted-foreground">
-            Browse and filter all your collected leads.
-          </p>
+          <p className="text-sm text-[#94a3b8] font-medium">Leads</p>
+          <h1 className="text-2xl font-bold text-[#1e1b4b]">Explore Leads</h1>
         </div>
         
         <button 
           onClick={handleExport}
-          className="mt-4 md:mt-0 px-6 py-3 bg-secondary text-white font-semibold rounded-xl hover:bg-blue-600 transition flex items-center gap-2"
+          className="mt-4 md:mt-0 px-6 py-3 bg-gradient-to-r from-[#6366f1] to-[#8b5cf6] text-white font-semibold rounded-xl hover:shadow-lg hover:shadow-purple-500/30 transition-all flex items-center gap-2"
         >
           <Download className="w-5 h-5" />
           Export All
@@ -136,27 +136,27 @@ export default function ExplorePage() {
       </div>
 
       {/* Search & Filters */}
-      <div className="bg-card border border-border rounded-2xl p-4 mb-6">
+      <div className="bg-white border border-[#e8eef7] rounded-2xl p-5 mb-6 shadow-sm">
         <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-4">
           <div className="relative flex-1">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#94a3b8]" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search leads by name, address, or category..."
-              className="w-full pl-12 pr-4 py-3 bg-muted/30 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full pl-12 pr-4 py-3 bg-[#f8fafc] border border-[#e8eef7] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6366f1]/30 focus:border-[#6366f1] transition-all"
             />
           </div>
           
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
             <button
               type="button"
               onClick={() => setFilters((f) => ({ ...f, hasEmail: !f.hasEmail }))}
-              className={`px-4 py-3 rounded-xl border transition flex items-center gap-2 ${
+              className={`px-4 py-3 rounded-xl border transition-all flex items-center gap-2 font-medium text-sm ${
                 filters.hasEmail
-                  ? 'bg-primary text-white border-primary'
-                  : 'bg-muted/30 border-border hover:border-primary/50'
+                  ? 'bg-[#6366f1] text-white border-[#6366f1] shadow-lg shadow-purple-500/20'
+                  : 'bg-white border-[#e8eef7] text-[#64748b] hover:border-[#6366f1]/50 hover:text-[#6366f1]'
               }`}
             >
               <Mail className="w-4 h-4" />
@@ -165,10 +165,10 @@ export default function ExplorePage() {
             <button
               type="button"
               onClick={() => setFilters((f) => ({ ...f, hasPhone: !f.hasPhone }))}
-              className={`px-4 py-3 rounded-xl border transition flex items-center gap-2 ${
+              className={`px-4 py-3 rounded-xl border transition-all flex items-center gap-2 font-medium text-sm ${
                 filters.hasPhone
-                  ? 'bg-primary text-white border-primary'
-                  : 'bg-muted/30 border-border hover:border-primary/50'
+                  ? 'bg-[#6366f1] text-white border-[#6366f1] shadow-lg shadow-purple-500/20'
+                  : 'bg-white border-[#e8eef7] text-[#64748b] hover:border-[#6366f1]/50 hover:text-[#6366f1]'
               }`}
             >
               <Phone className="w-4 h-4" />
@@ -176,9 +176,10 @@ export default function ExplorePage() {
             </button>
             <button
               type="submit"
-              className="px-6 py-3 bg-primary text-white font-medium rounded-xl hover:bg-orange-600 transition"
+              className="px-6 py-3 bg-gradient-to-r from-[#6366f1] to-[#8b5cf6] text-white font-medium rounded-xl hover:shadow-lg hover:shadow-purple-500/30 transition-all flex items-center gap-2"
             >
-              Search
+              <Filter className="w-4 h-4" />
+              Apply
             </button>
           </div>
         </form>
@@ -187,11 +188,11 @@ export default function ExplorePage() {
       {/* Results */}
       {isLoading ? (
         <div className="flex items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          <Loader2 className="w-8 h-8 animate-spin text-[#6366f1]" />
         </div>
       ) : leads.length > 0 ? (
         <>
-          <div className="text-sm text-muted-foreground mb-4">
+          <div className="text-sm text-[#64748b] mb-4">
             Showing {leads.length} of {pagination.total} leads
           </div>
           
@@ -199,7 +200,7 @@ export default function ExplorePage() {
             {leads.map((lead) => (
               <div
                 key={lead.id}
-                className="bg-card border border-border rounded-2xl p-5 hover:border-primary/30 transition"
+                className="bg-white border border-[#e8eef7] rounded-2xl p-5 hover:shadow-lg hover:shadow-purple-500/5 hover:border-[#6366f1]/30 transition-all card-hover"
               >
                 <div className="flex items-start justify-between mb-3">
                   <button 
@@ -207,7 +208,7 @@ export default function ExplorePage() {
                       const query = encodeURIComponent(`${lead.name} ${lead.address || ''}`);
                       window.open(`https://www.google.com/maps/search/${query}`, '_blank');
                     }}
-                    className="font-semibold text-lg leading-tight line-clamp-2 text-left hover:text-primary transition group"
+                    className="font-semibold text-lg leading-tight line-clamp-2 text-left text-[#1e1b4b] hover:text-[#6366f1] transition group"
                   >
                     {lead.name}
                     <ExternalLink className="w-3.5 h-3.5 inline-block ml-1 opacity-0 group-hover:opacity-100 transition" />
@@ -215,19 +216,19 @@ export default function ExplorePage() {
                   {lead.aiScore && (
                     <span className={`px-2 py-1 text-xs font-medium rounded-full shrink-0 ml-2 ${
                       lead.aiScore >= 80
-                        ? 'bg-success/10 text-success'
+                        ? 'bg-[#dcfce7] text-[#22c55e]'
                         : lead.aiScore >= 60
-                        ? 'bg-warning/10 text-warning'
-                        : 'bg-muted text-muted-foreground'
+                        ? 'bg-[#fef3c7] text-[#f59e0b]'
+                        : 'bg-[#f1f5f9] text-[#64748b]'
                     }`}>
                       {lead.aiScore}%
                     </span>
                   )}
                 </div>
                 
-                <div className="space-y-2 text-sm text-muted-foreground mb-4">
+                <div className="space-y-2 text-sm text-[#64748b] mb-4">
                   {lead.category && (
-                    <div className="text-primary font-medium">{lead.category}</div>
+                    <div className="text-[#6366f1] font-medium">{lead.category}</div>
                   )}
                   {lead.address && (
                     <div className="flex items-start gap-2">
@@ -237,7 +238,7 @@ export default function ExplorePage() {
                   )}
                   {lead.rating && (
                     <div className="flex items-center gap-2">
-                      <Star className="w-4 h-4 text-yellow-500" />
+                      <Star className="w-4 h-4 text-[#f59e0b]" />
                       <span>{Number(lead.rating).toFixed(1)} ({lead.reviewCount || 0} reviews)</span>
                     </div>
                   )}
@@ -247,7 +248,7 @@ export default function ExplorePage() {
                   {lead.phone && (
                     <a
                       href={`tel:${lead.phone}`}
-                      className="flex items-center gap-1.5 px-3 py-1.5 bg-success/10 text-success rounded-lg text-sm"
+                      className="flex items-center gap-1.5 px-3 py-1.5 bg-[#dcfce7] text-[#22c55e] rounded-lg text-sm font-medium hover:bg-[#bbf7d0] transition"
                     >
                       <Phone className="w-3.5 h-3.5" />
                       {lead.phone}
@@ -256,7 +257,7 @@ export default function ExplorePage() {
                   {lead.email && (
                     <a
                       href={`mailto:${lead.email}`}
-                      className="flex items-center gap-1.5 px-3 py-1.5 bg-secondary/10 text-secondary rounded-lg text-sm"
+                      className="flex items-center gap-1.5 px-3 py-1.5 bg-[#ede9fe] text-[#6366f1] rounded-lg text-sm font-medium hover:bg-[#ddd6fe] transition"
                     >
                       <Mail className="w-3.5 h-3.5" />
                       Email
@@ -267,7 +268,7 @@ export default function ExplorePage() {
                       href={lead.website}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-1.5 px-3 py-1.5 bg-primary/10 text-primary rounded-lg text-sm"
+                      className="flex items-center gap-1.5 px-3 py-1.5 bg-[#fce7f3] text-[#ec4899] rounded-lg text-sm font-medium hover:bg-[#fbcfe8] transition"
                     >
                       <Globe className="w-3.5 h-3.5" />
                       Website
@@ -275,15 +276,15 @@ export default function ExplorePage() {
                   )}
                 </div>
 
-                <div className="pt-3 border-t border-border flex items-center justify-between">
-                  <span className={`text-xs ${
-                    lead.enrichmentStatus === 'enriched' ? 'text-success' : 'text-muted-foreground'
+                <div className="pt-3 border-t border-[#e8eef7] flex items-center justify-between">
+                  <span className={`text-xs font-medium ${
+                    lead.enrichmentStatus === 'enriched' ? 'text-[#22c55e]' : 'text-[#94a3b8]'
                   }`}>
                     {lead.enrichmentStatus === 'enriched' ? '✓ Enriched' : 'Pending enrichment'}
                   </span>
                   <button 
                     onClick={() => setSelectedLead(lead)}
-                    className="text-primary text-sm font-medium hover:underline flex items-center gap-1"
+                    className="text-[#6366f1] text-sm font-medium hover:underline flex items-center gap-1"
                   >
                     View Details
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -299,33 +300,35 @@ export default function ExplorePage() {
               <button
                 onClick={() => setPagination((p) => ({ ...p, page: p.page - 1 }))}
                 disabled={pagination.page === 1}
-                className="p-2 rounded-lg border border-border hover:bg-muted disabled:opacity-50"
+                className="p-2 rounded-xl border border-[#e8eef7] hover:bg-[#f8fafc] hover:border-[#6366f1]/30 disabled:opacity-50 transition-all"
               >
-                <ChevronLeft className="w-5 h-5" />
+                <ChevronLeft className="w-5 h-5 text-[#64748b]" />
               </button>
-              <span className="px-4 py-2 text-sm">
+              <span className="px-4 py-2 text-sm text-[#64748b]">
                 Page {pagination.page} of {pagination.pages}
               </span>
               <button
                 onClick={() => setPagination((p) => ({ ...p, page: p.page + 1 }))}
                 disabled={pagination.page === pagination.pages}
-                className="p-2 rounded-lg border border-border hover:bg-muted disabled:opacity-50"
+                className="p-2 rounded-xl border border-[#e8eef7] hover:bg-[#f8fafc] hover:border-[#6366f1]/30 disabled:opacity-50 transition-all"
               >
-                <ChevronRight className="w-5 h-5" />
+                <ChevronRight className="w-5 h-5 text-[#64748b]" />
               </button>
             </div>
           )}
         </>
       ) : (
-        <div className="text-center py-20 bg-card border border-border rounded-2xl">
-          <Search className="w-16 h-16 mx-auto text-muted-foreground/30 mb-4" />
-          <h3 className="text-xl font-semibold mb-2">No leads found</h3>
-          <p className="text-muted-foreground mb-6">
+        <div className="text-center py-20 bg-white border border-[#e8eef7] rounded-2xl">
+          <div className="w-20 h-20 mx-auto bg-[#ede9fe] rounded-full flex items-center justify-center mb-4">
+            <Search className="w-10 h-10 text-[#6366f1]" />
+          </div>
+          <h3 className="text-xl font-semibold text-[#1e1b4b] mb-2">No leads found</h3>
+          <p className="text-[#64748b] mb-6">
             {searchTerm ? 'Try adjusting your search or filters.' : 'Start a search to collect leads.'}
           </p>
           <button
             onClick={() => router.push('/search/new')}
-            className="px-6 py-3 bg-primary text-white font-medium rounded-xl hover:bg-orange-600 transition"
+            className="px-6 py-3 bg-gradient-to-r from-[#6366f1] to-[#8b5cf6] text-white font-medium rounded-xl hover:shadow-lg hover:shadow-purple-500/30 transition-all"
           >
             Start Searching
           </button>
@@ -339,5 +342,17 @@ export default function ExplorePage() {
         onClose={() => setSelectedLead(null)}
       />
     </div>
+  );
+}
+
+export default function ExplorePage() {
+  return (
+    <Suspense fallback={
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <Loader2 className="w-8 h-8 animate-spin text-[#6366f1]" />
+      </div>
+    }>
+      <ExploreContent />
+    </Suspense>
   );
 }

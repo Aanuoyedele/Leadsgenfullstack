@@ -168,7 +168,13 @@ class ApiClient {
     }>(`/jobs?page=${page}&limit=${limit}`);
   }
 
-  async createJob(keywords: string[], location: string, filters?: any, estimatedLeads?: number) {
+  async createJob(
+    keywords: string[],
+    location: string,
+    filters?: any,
+    estimatedLeads?: number,
+    source: 'google_places' | 'yellowpages' | 'bbb' = 'google_places'
+  ) {
     return this.request<{
       id: string;
       status: string;
@@ -176,7 +182,7 @@ class ApiClient {
       creditsReserved: number;
     }>('/jobs', {
       method: 'POST',
-      body: JSON.stringify({ keywords, location, filters, estimatedLeads }),
+      body: JSON.stringify({ keywords, location, filters, estimatedLeads, source }),
     });
   }
 

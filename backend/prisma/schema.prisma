@@ -155,6 +155,10 @@ model ScrapeJob {
   keywords String[]
   location String
   filters  Json     @default("{}")
+  
+  // Data Source
+  source       String @default("google_places") // google_places, yellowpages, bbb
+  sourceConfig Json   @default("{}")
 
   // Status & Progress
   status         String @default("pending") // pending, queued, running, paused, completed, failed, canceled
@@ -200,6 +204,11 @@ model Lead {
   email    String?
   website  String?
 
+  // Source Tracking
+  source    String  @default("google_places") // google_places, yellowpages, bbb
+  sourceId  String? // ID from the source platform
+  sourceUrl String? // Original listing URL
+
   // Google Places Data
   placeId     String?
   rating      Decimal? @db.Decimal(2, 1)
@@ -230,6 +239,7 @@ model Lead {
   @@index([organizationId, createdAt(sort: Desc)])
   @@index([jobId])
   @@index([organizationId, placeId])
+  @@index([source])
   @@unique([organizationId, dedupeHash])
   @@map("leads")
 }

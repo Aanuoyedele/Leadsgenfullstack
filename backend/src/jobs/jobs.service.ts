@@ -35,12 +35,14 @@ export class JobsService {
     }
 
     // Create job record
+    const source = dto.source || 'google_places';
     const job = await this.prisma.scrapeJob.create({
       data: {
         organizationId,
         userId,
         keywords: dto.keywords,
         location: dto.location,
+        source,
         filters: dto.filters || {},
         status: 'queued',
         estimatedLeads,
@@ -56,6 +58,7 @@ export class JobsService {
         organizationId,
         keywords: dto.keywords,
         location: dto.location,
+        source,
         filters: dto.filters,
       },
       {

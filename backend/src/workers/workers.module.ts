@@ -7,10 +7,12 @@ import { ExportProcessor } from './processors/export.processor';
 import { GooglePlacesService } from './services/google-places.service';
 import { AIEnrichService } from './services/ai-enrich.service';
 import { CreditsModule } from '../credits/credits.module';
+import { DirectoriesModule } from '../directories/directories.module';
 
 @Module({
   imports: [
     CreditsModule,
+    DirectoriesModule,
     BullModule.registerQueue(
       { name: QUEUES.SCRAPE },
       { name: QUEUES.ENRICH },

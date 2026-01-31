@@ -1,4 +1,4 @@
-import { IsArray, IsString, IsOptional, IsNumber, IsObject, ArrayMinSize } from 'class-validator';
+import { IsArray, IsString, IsOptional, IsNumber, IsObject, ArrayMinSize, IsIn } from 'class-validator';
 
 export class CreateJobDto {
   @IsArray()
@@ -8,6 +8,11 @@ export class CreateJobDto {
 
   @IsString()
   location: string;
+
+  @IsString()
+  @IsOptional()
+  @IsIn(['google_places', 'yellowpages', 'bbb'])
+  source?: 'google_places' | 'yellowpages' | 'bbb';
 
   @IsObject()
   @IsOptional()

@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { FolderHeart, MoreVertical, Calendar, User, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
@@ -36,17 +35,16 @@ const savedLists = [
 ];
 
 export default function SavedPage() {
-  const [filter, setFilter] = useState('all');
-
   return (
-    <div className="p-4 md:p-8 max-w-7xl mx-auto">
+    <div className="p-6 lg:p-8 max-w-7xl mx-auto">
+      {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-bold mb-2">Saved Lists</h1>
-          <p className="text-muted-foreground">Manage your curated collections of business leads.</p>
+          <p className="text-sm text-[#94a3b8] font-medium">Collections</p>
+          <h1 className="text-2xl font-bold text-[#1e1b4b]">Saved Lists</h1>
         </div>
         
-        <button className="px-6 py-2.5 bg-primary text-white font-medium rounded-xl hover:bg-orange-600 transition shadow-lg shadow-orange-500/20 flex items-center gap-2">
+        <button className="px-6 py-2.5 bg-gradient-to-r from-[#6366f1] to-[#8b5cf6] text-white font-medium rounded-xl hover:shadow-lg hover:shadow-purple-500/30 transition-all flex items-center gap-2">
           <FolderHeart className="w-5 h-5" />
           Create New List
         </button>
@@ -54,18 +52,18 @@ export default function SavedPage() {
 
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
         {savedLists.map((list) => (
-          <div key={list.id} className="group bg-card border border-border rounded-2xl overflow-hidden hover:shadow-xl transition-all duration-300">
+          <div key={list.id} className="group bg-white border border-[#e8eef7] rounded-2xl overflow-hidden hover:shadow-xl hover:shadow-purple-500/10 transition-all duration-300">
             {/* Header Image */}
-            <div className="h-40 bg-muted relative overflow-hidden">
+            <div className="h-40 bg-[#f8fafc] relative overflow-hidden">
                <div className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-110" style={{ backgroundImage: `url(${list.image})` }} />
-               <div className="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-colors" />
+               <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent group-hover:from-black/50 transition-colors" />
                <div className="absolute top-4 right-4">
                  <button className="p-2 bg-white/10 backdrop-blur rounded-lg hover:bg-white/20 text-white transition">
                    <MoreVertical className="w-4 h-4" />
                  </button>
                </div>
                <div className="absolute bottom-4 left-4 text-white">
-                 <div className="flex items-center gap-2 text-xs font-medium bg-secondary/80 backdrop-blur px-2 py-1 rounded-full mb-2 w-fit">
+                 <div className="flex items-center gap-2 text-xs font-medium bg-[#6366f1]/80 backdrop-blur px-2.5 py-1 rounded-full mb-2 w-fit">
                     <Calendar className="w-3 h-3" />
                     {list.date}
                  </div>
@@ -75,23 +73,23 @@ export default function SavedPage() {
 
             {/* Content */}
             <div className="p-5">
-              <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4">
+              <div className="flex items-center gap-4 text-sm text-[#64748b] mb-4">
                  <div className="flex items-center gap-1.5">
                    <User className="w-4 h-4" />
                    {list.leads} Leads
                  </div>
-                 <div className="w-px h-4 bg-border" />
+                 <div className="w-px h-4 bg-[#e8eef7]" />
                  <div>{list.location}</div>
               </div>
 
               <div className="flex items-center justify-between mt-6">
-                <span className="text-xs font-medium px-2.5 py-1 bg-muted rounded-md text-foreground/70 border border-border/50">
+                <span className="text-xs font-medium px-2.5 py-1 bg-[#ede9fe] rounded-lg text-[#6366f1]">
                   {list.category}
                 </span>
                 
                 <Link 
                   href={`/explore?list=${list.id}`}
-                  className="flex items-center gap-1 text-sm font-semibold text-primary group-hover:translate-x-1 transition-transform"
+                  className="flex items-center gap-1 text-sm font-semibold text-[#6366f1] group-hover:translate-x-1 transition-transform"
                 >
                   View Leads
                   <ArrowRight className="w-4 h-4" />
@@ -102,11 +100,11 @@ export default function SavedPage() {
         ))}
         
         {/* Empty State / Add New Placeholder */}
-        <button className="border-2 border-dashed border-border rounded-2xl p-8 flex flex-col items-center justify-center text-muted-foreground hover:border-primary/50 hover:bg-primary/5 transition-all group">
-           <div className="w-16 h-16 rounded-full bg-muted group-hover:bg-orange-100 flex items-center justify-center mb-4 transition-colors">
-              <FolderHeart className="w-8 h-8 text-muted-foreground group-hover:text-primary transition-colors" />
+        <button className="border-2 border-dashed border-[#e8eef7] rounded-2xl p-8 flex flex-col items-center justify-center text-[#94a3b8] hover:border-[#6366f1]/50 hover:bg-[#ede9fe]/20 transition-all group min-h-[280px]">
+           <div className="w-16 h-16 rounded-full bg-[#f1f5f9] group-hover:bg-[#ede9fe] flex items-center justify-center mb-4 transition-colors">
+              <FolderHeart className="w-8 h-8 text-[#94a3b8] group-hover:text-[#6366f1] transition-colors" />
            </div>
-           <h3 className="font-semibold text-lg text-foreground mb-1">Create New List</h3>
+           <h3 className="font-semibold text-lg text-[#1e1b4b] mb-1">Create New List</h3>
            <p className="text-sm">Start a fresh collection</p>
         </button>
       </div>

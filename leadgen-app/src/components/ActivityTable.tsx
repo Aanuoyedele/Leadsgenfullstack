@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight, Coffee, Wrench, Dumbbell, UtensilsCrossed, Loader2 } from 'lucide-react';
+import { ChevronRight, Coffee, Wrench, Dumbbell, UtensilsCrossed, Loader2, Search, MapPin } from 'lucide-react';
 import type { RecentActivity } from '@/types';
 
 interface ActivityTableProps {
@@ -14,33 +14,36 @@ const iconMap: Record<string, React.ElementType> = {
   plumbing: Wrench,
   fitness_center: Dumbbell,
   restaurant: UtensilsCrossed,
+  search: Search,
+  location: MapPin,
 };
 
 const iconColorMap: Record<string, string> = {
-  orange: 'bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400',
-  blue: 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400',
-  red: 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400',
-  purple: 'bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400',
-  green: 'bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400',
+  orange: 'bg-[#ffedd5] text-[#f97316]',
+  blue: 'bg-[#dbeafe] text-[#3b82f6]',
+  red: 'bg-[#fee2e2] text-[#ef4444]',
+  purple: 'bg-[#ede9fe] text-[#6366f1]',
+  green: 'bg-[#dcfce7] text-[#22c55e]',
+  pink: 'bg-[#fce7f3] text-[#ec4899]',
 };
 
 const statusBadgeMap: Record<string, string> = {
-  done: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400 border-green-200 dark:border-green-900',
-  scraping: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400 border-blue-200 dark:border-blue-900',
-  failed: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400 border-red-200 dark:border-red-900',
-  pending: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400 border-yellow-200 dark:border-yellow-900',
+  done: 'bg-[#dcfce7] text-[#22c55e] border-[#bbf7d0]',
+  scraping: 'bg-[#ede9fe] text-[#6366f1] border-[#ddd6fe]',
+  failed: 'bg-[#fee2e2] text-[#ef4444] border-[#fecaca]',
+  pending: 'bg-[#fef3c7] text-[#f59e0b] border-[#fde68a]',
 };
 
 export default function ActivityTable({ activities, onViewAll, onRowClick }: ActivityTableProps) {
   return (
-    <div className="bg-card rounded-2xl shadow-sm border border-border overflow-hidden">
+    <div className="bg-white rounded-2xl shadow-sm border border-[#e8eef7] overflow-hidden">
       {/* Header */}
-      <div className="p-6 flex items-center justify-between border-b border-border">
-        <h2 className="text-lg font-bold">Recent Activity</h2>
+      <div className="p-6 flex items-center justify-between border-b border-[#e8eef7]">
+        <h2 className="text-lg font-bold text-[#1e1b4b]">Recent Activity</h2>
         {onViewAll && (
           <button 
             onClick={onViewAll}
-            className="text-sm font-medium text-secondary hover:text-blue-400 transition"
+            className="text-sm font-medium text-[#6366f1] hover:text-[#4f46e5] transition"
           >
             View All
           </button>
@@ -51,15 +54,15 @@ export default function ActivityTable({ activities, onViewAll, onRowClick }: Act
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="bg-muted/30 text-xs uppercase text-muted-foreground font-medium tracking-wider">
-              <th className="px-6 py-4 rounded-tl-lg">Task Name</th>
+            <tr className="bg-[#f8fafc] text-xs uppercase text-[#64748b] font-medium tracking-wider">
+              <th className="px-6 py-4">Task Name</th>
               <th className="px-6 py-4">Leads Found</th>
               <th className="px-6 py-4">Status</th>
               <th className="px-6 py-4">Last Run</th>
-              <th className="px-6 py-4 rounded-tr-lg"></th>
+              <th className="px-6 py-4"></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody className="divide-y divide-[#e8eef7]">
             {(activities || []).map((activity) => {
               const Icon = iconMap[activity.icon] || Coffee;
               const isActive = activity.status === 'scraping';
@@ -68,29 +71,29 @@ export default function ActivityTable({ activities, onViewAll, onRowClick }: Act
                 <tr 
                   key={activity.id} 
                   onClick={() => onRowClick?.(activity)}
-                  className={`hover:bg-muted/30 transition-colors group cursor-pointer ${
-                    isActive ? 'bg-secondary/5' : ''
+                  className={`hover:bg-[#f8fafc] transition-colors group cursor-pointer ${
+                    isActive ? 'bg-[#ede9fe]/30' : ''
                   }`}
                 >
                   <td className="px-6 py-4">
                     <div className="flex items-center space-x-3">
-                      <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                        iconColorMap[activity.iconColor] || iconColorMap.blue
+                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                        iconColorMap[activity.iconColor] || iconColorMap.purple
                       }`}>
                         <Icon className="w-5 h-5" />
                       </div>
                       <div>
-                        <p className="text-sm font-semibold">{activity.taskName}</p>
-                        <p className="text-xs text-muted-foreground">ID: #{activity.taskId}</p>
+                        <p className="text-sm font-semibold text-[#1e1b4b]">{activity.taskName}</p>
+                        <p className="text-xs text-[#94a3b8]">ID: #{activity.taskId}</p>
                       </div>
                     </div>
                   </td>
                   <td className="px-6 py-4">
-                    <span className="text-sm font-medium flex items-center gap-2">
+                    <span className="text-sm font-medium text-[#1e1b4b] flex items-center gap-2">
                       {activity.status === 'scraping' ? (
                         <>
                           {activity.leadsFound}...
-                          <Loader2 className="w-3 h-3 animate-spin text-secondary" />
+                          <Loader2 className="w-3 h-3 animate-spin text-[#6366f1]" />
                         </>
                       ) : (
                         activity.leadsFound
@@ -98,17 +101,17 @@ export default function ActivityTable({ activities, onViewAll, onRowClick }: Act
                     </span>
                   </td>
                   <td className="px-6 py-4">
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${
+                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border ${
                       statusBadgeMap[activity.status] || statusBadgeMap.pending
                     }`}>
-                      {activity.status.toUpperCase()}
+                      {activity.status.charAt(0).toUpperCase() + activity.status.slice(1)}
                     </span>
                   </td>
-                  <td className="px-6 py-4 text-sm text-muted-foreground">
+                  <td className="px-6 py-4 text-sm text-[#64748b]">
                     {activity.lastRun}
                   </td>
                   <td className="px-6 py-4 text-right">
-                    <button className="text-muted-foreground hover:text-foreground opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button className="text-[#94a3b8] hover:text-[#6366f1] opacity-0 group-hover:opacity-100 transition-all">
                       <ChevronRight className="w-5 h-5" />
                     </button>
                   </td>
@@ -120,16 +123,16 @@ export default function ActivityTable({ activities, onViewAll, onRowClick }: Act
       </div>
 
       {/* Footer */}
-      <div className="px-6 py-4 border-t border-border flex items-center justify-between">
-        <span className="text-xs text-muted-foreground">
+      <div className="px-6 py-4 border-t border-[#e8eef7] flex items-center justify-between bg-[#f8fafc]">
+        <span className="text-xs text-[#64748b]">
           Showing {activities.length} of {activities.length} tasks
         </span>
-        <div className="flex space-x-2">
-          <button className="p-1 rounded-md hover:bg-muted text-muted-foreground disabled:opacity-50">
-            <span className="material-icons-outlined text-sm">chevron_left</span>
+        <div className="flex space-x-1">
+          <button className="p-2 rounded-lg hover:bg-[#e8eef7] text-[#64748b] disabled:opacity-50 transition">
+            <ChevronRight className="w-4 h-4 rotate-180" />
           </button>
-          <button className="p-1 rounded-md hover:bg-muted text-muted-foreground">
-            <span className="material-icons-outlined text-sm">chevron_right</span>
+          <button className="p-2 rounded-lg hover:bg-[#e8eef7] text-[#64748b] transition">
+            <ChevronRight className="w-4 h-4" />
           </button>
         </div>
       </div>
