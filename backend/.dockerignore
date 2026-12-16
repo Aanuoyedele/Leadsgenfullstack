@@ -1,0 +1,11 @@
+node_modules
+dist
+generated
+.env
+.env.*
+!.env.example
+npm-debug.log*
+*.md
+render.yaml
+ecosystem.config.js
+docker-compose.yml

@@ -17,7 +17,10 @@ import { UsersModule } from '../users/users.module';
       useFactory: async (configService: ConfigService) => ({
         secret: configService.get<string>('JWT_SECRET'),
         signOptions: {
-          expiresIn: configService.get<string>('JWT_EXPIRES_IN') || '15m',
+          // jsonwebtoken types this as ms.StringValue (a template literal union),
+          // which a plain env string can't satisfy without a cast.
+          expiresIn: (configService.get<string>('JWT_EXPIRES_IN') ||
+            '15m') as `${number}${'m' | 'h' | 'd'}`,
         },
       }),
       inject: [ConfigService],

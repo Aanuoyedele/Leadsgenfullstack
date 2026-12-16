@@ -10,7 +10,7 @@ interface StatsCardProps {
     value: number;
     label: string;
   };
-  variant?: 'default' | 'primary' | 'secondary' | 'gradient';
+  variant?: 'default' | 'primary' | 'secondary' | 'accent';
   subtitle?: string;
   progress?: number;
 }
@@ -26,28 +26,28 @@ export default function StatsCard({
 }: StatsCardProps) {
   const variantStyles = {
     default: {
-      container: 'bg-white border border-[#e8eef7] shadow-sm hover:shadow-md',
-      icon: 'bg-[#ede9fe] text-[#6366f1]',
-      title: 'text-[#94a3b8]',
-      value: 'text-[#1e1b4b]',
-      subtitle: 'bg-[#f1f5f9] text-[#64748b]',
+      container: 'bg-white border border-[#e3e6e2] shadow-sm hover:shadow-md',
+      icon: 'bg-[#edf0ee] text-primary',
+      title: 'text-[#8a938c]',
+      value: 'text-[#14201a]',
+      subtitle: 'bg-[#f6f7f5] text-[#5c665f]',
     },
     primary: {
-      container: 'bg-gradient-to-br from-[#6366f1] to-[#8b5cf6] text-white shadow-lg shadow-purple-500/20',
+      container: 'bg-primary text-white shadow-lg',
       icon: 'bg-white/20 text-white',
       title: 'text-white/80',
       value: 'text-white',
       subtitle: 'bg-white/20 text-white/80',
     },
     secondary: {
-      container: 'bg-gradient-to-br from-[#ec4899] to-[#f472b6] text-white shadow-lg shadow-pink-500/20',
+      container: 'bg-[#a7824b] text-white shadow-lg',
       icon: 'bg-white/20 text-white',
       title: 'text-white/80',
       value: 'text-white',
       subtitle: 'bg-white/20 text-white/80',
     },
-    gradient: {
-      container: 'bg-gradient-to-br from-[#4c1d95] to-[#6366f1] text-white shadow-lg shadow-purple-500/20',
+    accent: {
+      container: 'bg-primary text-white shadow-lg',
       icon: 'bg-white/20 text-white',
       title: 'text-white/80',
       value: 'text-white',
@@ -68,7 +68,7 @@ export default function StatsCard({
 
       {/* Content */}
       <div className="flex items-center space-x-4 mb-4">
-        <div className={`p-3 rounded-xl ${styles.icon}`}>
+        <div className={`p-3 ${styles.icon}`}>
           <Icon className="w-5 h-5" />
         </div>
         <span className={`text-sm font-medium ${styles.title}`}>
@@ -82,17 +82,17 @@ export default function StatsCard({
         </h3>
         
         {trend && (
-          <span className={`text-xs font-medium flex items-center px-2 py-1 rounded-full ${
+          <span className={`text-xs font-medium flex items-center px-2 py-1 ${
             trend.value > 0 
-              ? 'bg-[#dcfce7] text-[#22c55e]' 
-              : 'bg-[#fee2e2] text-[#ef4444]'
+              ? 'bg-[#e6f0ea] text-[#2f7d4f]' 
+              : 'bg-[#f4e3e3] text-[#a33636]'
           }`}>
             {trend.value > 0 ? '↑' : '↓'} {Math.abs(trend.value)}%
           </span>
         )}
 
         {subtitle && (
-          <span className={`text-xs font-medium px-2 py-1 rounded-full ${styles.subtitle}`}>
+          <span className={`text-xs font-medium px-2 py-1 ${styles.subtitle}`}>
             {subtitle}
           </span>
         )}
@@ -101,9 +101,9 @@ export default function StatsCard({
       {/* Progress Bar */}
       {progress !== undefined && (
         <div className="mt-4">
-          <div className="w-full bg-black/10 rounded-full h-1.5 overflow-hidden">
+          <div className="w-full bg-black/10 h-1.5 overflow-hidden">
             <div 
-              className="bg-white/80 h-1.5 rounded-full transition-all duration-500" 
+              className="bg-white/80 h-1.5 transition-all duration-500" 
               style={{ width: `${progress}%` }}
             />
           </div>

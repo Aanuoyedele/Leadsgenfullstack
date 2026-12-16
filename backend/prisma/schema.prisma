@@ -157,8 +157,9 @@ model ScrapeJob {
   filters  Json     @default("{}")
   
   // Data Source
-  source       String @default("google_places") // google_places, yellowpages, bbb
+  source       String @default("google_places") // google_places, yellowpages, bbb, companies_house, abn_lookup, foursquare
   sourceConfig Json   @default("{}")
+  country      String @default("NG") // ISO 3166-1 alpha-2, see src/common/countries.ts
 
   // Status & Progress
   status         String @default("pending") // pending, queued, running, paused, completed, failed, canceled
@@ -217,7 +218,20 @@ model Lead {
   longitude   Decimal? @db.Decimal(10, 7)
 
   // Enrichment
-  aiScore          Int?
+  aiScore          Int? // fit score 0-100, see src/common/lead-scoring.ts
+  scoreReasons     Json? // [{label, points}] behind aiScore
+  emailStatus      String? // valid, risky, invalid, unknown (domain-level check)
+  emailType        String? // personal, role
+  websiteSignals   Json? // https, mobileFriendly, copyrightYear, hasAdPixel, ...
+  emailSource      String? // website, directory, hunter: where the email came from
+
+  // Market & compliance
+  country            String? // ISO 3166-1 alpha-2
+  entityType         String? // company, sole_trader, partnership, trust, other
+  registrationNumber String? // company number / ABN
+  incorporatedOn     DateTime?
+  decisionMakers     Json? // [{name, role, email?}]
+  contactRestriction String? // ok, consent_required, published_only, check_entity
   niche            String?
   businessSize     String?
   enrichmentStatus String   @default("pending") // pending, enriched, failed, skipped
@@ -240,6 +254,7 @@ model Lead {
   @@index([jobId])
   @@index([organizationId, placeId])
   @@index([source])
+  @@index([organizationId, country])
   @@unique([organizationId, dedupeHash])
   @@map("leads")
 }

@@ -12,6 +12,13 @@ import {
 import { LeadsService } from './leads.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
+/** 'true' / 'false' filter; anything else (including absent) means "don't filter". */
+function parseTriState(value?: string): boolean | undefined {
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  return undefined;
+}
+
 @Controller('leads')
 @UseGuards(JwtAuthGuard)
 export class LeadsController {
@@ -24,18 +31,31 @@ export class LeadsController {
     @Query('limit') limit?: string,
     @Query('search') search?: string,
     @Query('hasEmail') hasEmail?: string,
+    @Query('verifiedEmail') verifiedEmail?: string,
     @Query('hasPhone') hasPhone?: string,
+    @Query('hasWebsite') hasWebsite?: string,
+    @Query('hasSocial') hasSocial?: string,
     @Query('minRating') minRating?: string,
+    @Query('minReviews') minReviews?: string,
     @Query('jobId') jobId?: string,
+    @Query('country') country?: string,
+    @Query('sort') sort?: string,
   ) {
     return this.leadsService.findAll(req.user.organizationId, {
       page: parseInt(page || '1'),
       limit: parseInt(limit || '50'),
       search,
-      hasEmail: hasEmail === 'true',
-      hasPhone: hasPhone === 'true',
+      // Absent means "either" — only an explicit true/false filters.
+      hasEmail: parseTriState(hasEmail),
+      verifiedEmail: parseTriState(verifiedEmail) === true,
+      hasPhone: parseTriState(hasPhone),
+      hasWebsite: parseTriState(hasWebsite),
+      hasSocial: parseTriState(hasSocial),
       minRating: minRating ? parseFloat(minRating) : undefined,
+      minReviews: minReviews ? parseInt(minReviews) : undefined,
       jobId,
+      country,
+      sort: sort === 'quality' ? 'quality' : 'recent',
     });
   }
 

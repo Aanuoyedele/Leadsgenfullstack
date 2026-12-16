@@ -29,6 +29,9 @@ export interface Lead {
     instagram?: string;
     twitter?: string;
     linkedin?: string;
+    tiktok?: string;
+    whatsapp?: string;
+    youtube?: string;
   };
   aiScore?: number;
   aiNotes?: string;

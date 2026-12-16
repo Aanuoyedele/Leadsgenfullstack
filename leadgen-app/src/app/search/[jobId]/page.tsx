@@ -167,13 +167,13 @@ export default function ActiveSearchPage({ params }: { params: Promise<{ jobId: 
   if (error || !job) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-center max-w-md p-6 bg-card rounded-2xl border border-border">
+        <div className="text-center max-w-md p-6 bg-card border border-border">
           <AlertCircle className="w-12 h-12 text-error mx-auto mb-4" />
           <h2 className="text-xl font-bold mb-2">Something went wrong</h2>
           <p className="text-muted-foreground mb-6">{error || 'Job not found'}</p>
           <Link 
             href="/dashboard"
-            className="inline-flex px-6 py-3 bg-secondary text-white rounded-xl hover:bg-blue-600 transition"
+            className="inline-flex px-6 py-3 bg-secondary text-white hover:bg-blue-600 transition"
           >
             Back to Dashboard
           </Link>
@@ -195,13 +195,13 @@ export default function ActiveSearchPage({ params }: { params: Promise<{ jobId: 
       {/* Header */}
       <header className="max-w-6xl mx-auto mb-8 flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Link href="/dashboard" className="p-2 hover:bg-muted rounded-lg transition">
+          <Link href="/dashboard" className="p-2 hover:bg-muted transition">
             <ArrowLeft className="w-5 h-5" />
           </Link>
           <div>
             <h1 className="text-2xl font-bold flex items-center gap-3">
               {job.keywords.join(', ')}
-              <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${
+              <span className={`px-2.5 py-0.5 text-xs font-medium border ${
                 job.status === 'running' 
                   ? 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-900'
                   : job.status === 'completed'
@@ -216,7 +216,7 @@ export default function ActiveSearchPage({ params }: { params: Promise<{ jobId: 
             <p className="text-muted-foreground flex items-center gap-2 mt-1">
               <MapPin className="w-4 h-4" />
               {job.location}
-              <span className="text-xs px-2 py-0.5 bg-muted rounded">
+              <span className="text-xs px-2 py-0.5 bg-muted">
                 {getSourceLabel(job.source)}
               </span>
             </p>
@@ -227,7 +227,7 @@ export default function ActiveSearchPage({ params }: { params: Promise<{ jobId: 
           {(job.status === 'running' || job.status === 'paused') && (
             <button 
               onClick={togglePause}
-              className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg hover:bg-muted transition text-sm font-medium"
+              className="flex items-center gap-2 px-4 py-2 border border-border hover:bg-muted transition text-sm font-medium"
             >
               {job.status === 'running' ? (
                 <>
@@ -246,7 +246,7 @@ export default function ActiveSearchPage({ params }: { params: Promise<{ jobId: 
           <button 
             onClick={handleExport}
             disabled={isExporting || leads.length === 0}
-            className="flex items-center gap-2 px-4 py-2 bg-secondary text-white rounded-lg hover:bg-blue-600 transition text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center gap-2 px-4 py-2 bg-secondary text-white hover:bg-blue-600 transition text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
             Export CSV
@@ -258,7 +258,7 @@ export default function ActiveSearchPage({ params }: { params: Promise<{ jobId: 
         {/* Left Panel: Progress & Stats */}
         <div className="space-y-6">
           {/* Progress Card */}
-          <div className="bg-card rounded-2xl border border-border p-6">
+          <div className="bg-card border border-border p-6">
             <h3 className="font-semibold mb-4">Task Progress</h3>
             
             <div className="mb-2 flex justify-between text-sm">
@@ -266,7 +266,7 @@ export default function ActiveSearchPage({ params }: { params: Promise<{ jobId: 
               <span className="font-medium">{job.leadsFound} / ~{job.estimatedLeads} Leads</span>
             </div>
             
-            <div className="h-2 bg-muted rounded-full overflow-hidden mb-6">
+            <div className="h-2 bg-muted overflow-hidden mb-6">
               <div 
                 className="h-full bg-secondary transition-all duration-500 ease-out"
                 style={{ width: `${job.progress}%` }}
@@ -274,11 +274,11 @@ export default function ActiveSearchPage({ params }: { params: Promise<{ jobId: 
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-              <div className="p-4 bg-muted/30 rounded-xl text-center">
+              <div className="p-4 bg-muted/30 text-center">
                 <div className="text-2xl font-bold text-foreground mb-1">{job.leadsFound}</div>
                 <div className="text-xs text-muted-foreground uppercase tracking-wider">Leads Found</div>
               </div>
-              <div className="p-4 bg-muted/30 rounded-xl text-center">
+              <div className="p-4 bg-muted/30 text-center">
                 <div className="text-2xl font-bold text-green-600 mb-1">
                   {leads.filter(l => l.email || l.phone).length}
                 </div>
@@ -288,7 +288,7 @@ export default function ActiveSearchPage({ params }: { params: Promise<{ jobId: 
           </div>
 
           {/* Source Info */}
-          <div className="bg-card rounded-2xl border border-border p-6">
+          <div className="bg-card border border-border p-6">
             <h3 className="font-semibold mb-4">Search Details</h3>
             <div className="space-y-3 text-sm">
               <div className="flex justify-between">
@@ -309,10 +309,10 @@ export default function ActiveSearchPage({ params }: { params: Promise<{ jobId: 
 
         {/* Right Panel: Leads List */}
         <div className="lg:col-span-2">
-           <div className="bg-card rounded-2xl border border-border overflow-hidden flex flex-col h-[calc(100vh-12rem)]">
+           <div className="bg-card border border-border overflow-hidden flex flex-col h-[calc(100vh-12rem)]">
               <div className="p-4 border-b border-border flex items-center justify-between bg-card">
                  <h3 className="font-semibold flex items-center gap-2">
-                   <div className={`w-2 h-2 rounded-full ${job.status === 'running' ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`} />
+                   <div className={`w-2 h-2 ${job.status === 'running' ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`} />
                    Leads ({leads.length})
                  </h3>
               </div>
@@ -334,7 +334,7 @@ export default function ActiveSearchPage({ params }: { params: Promise<{ jobId: 
                     </div>
                  ) : (
                     leads.map((lead) => (
-                       <div key={lead.id} className="p-4 bg-background border border-border rounded-xl hover:shadow-md transition-all">
+                       <div key={lead.id} className="p-4 bg-background border border-border hover:shadow-md transition-all">
                           <div className="flex justify-between items-start mb-2">
                              <div>
                                 <span className="font-semibold text-lg">{lead.name}</span>
@@ -343,7 +343,7 @@ export default function ActiveSearchPage({ params }: { params: Promise<{ jobId: 
                                 </p>
                              </div>
                              {lead.rating && (
-                                <div className="flex items-center gap-1 bg-yellow-500/10 text-yellow-600 px-2 py-1 rounded text-xs font-bold">
+                                <div className="flex items-center gap-1 bg-yellow-500/10 text-yellow-600 px-2 py-1 text-xs font-bold">
                                    <StarIcon className="w-3 h-3 fill-current" />
                                    {Number(lead.rating).toFixed(1)}
                                 </div>

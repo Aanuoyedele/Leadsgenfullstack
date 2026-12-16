@@ -1,4 +1,4 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 
 interface ApiResponse<T> {
   data?: T;
@@ -59,7 +59,7 @@ class ApiClient {
             ...options,
             headers,
           });
-          const retryData = await retryResponse.json();
+          const retryData = await this.parseJson(retryResponse, endpoint);
           return { data: retryData };
         }
         this.clearToken();
@@ -68,16 +68,35 @@ class ApiClient {
       }
 
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await this.parseJson(response, endpoint);
         return { error: errorData.message || 'Request failed' };
       }
 
-      const data = await response.json();
+      const data = await this.parseJson(response, endpoint);
       return { data };
     } catch (error) {
       console.error('API request failed:', error);
-      return { error: 'Network error' };
+      // fetch() only throws TypeError when the request never reached a server
+      if (error instanceof TypeError) {
+        return { error: `Cannot reach API at ${API_URL} — is the backend running?` };
+      }
+      return { error: error instanceof Error ? error.message : 'Request failed' };
     }
+  }
+
+  // Guards against parsing an HTML error page as JSON, which otherwise surfaces
+  // as an opaque "Unexpected token '<'" SyntaxError.
+  private async parseJson(response: Response, endpoint: string): Promise<any> {
+    const contentType = response.headers.get('content-type') ?? '';
+    if (!contentType.includes('application/json')) {
+      const body = await response.text();
+      throw new Error(
+        `Expected JSON from ${endpoint} but got ${contentType || 'no content-type'} ` +
+          `(HTTP ${response.status}). Check that ${API_URL} points at the backend. ` +
+          `Response began: ${body.slice(0, 60)}`,
+      );
+    }
+    return response.json();
   }
 
   private async refreshToken(): Promise<boolean> {
@@ -173,7 +192,8 @@ class ApiClient {
     location: string,
     filters?: any,
     estimatedLeads?: number,
-    source: 'google_places' | 'yellowpages' | 'bbb' = 'google_places'
+    source: string = 'google_places',
+    country: string = 'NG'
   ) {
     return this.request<{
       id: string;
@@ -182,7 +202,7 @@ class ApiClient {
       creditsReserved: number;
     }>('/jobs', {
       method: 'POST',
-      body: JSON.stringify({ keywords, location, filters, estimatedLeads, source }),
+      body: JSON.stringify({ keywords, location, filters, estimatedLeads, source, country }),
     });
   }
 
@@ -215,18 +235,34 @@ class ApiClient {
     limit?: number;
     search?: string;
     hasEmail?: boolean;
+    /** Only leads whose email domain was verified to accept mail. */
+    verifiedEmail?: boolean;
     hasPhone?: boolean;
+    /** true = has a real site, false = no site, undefined = either */
+    hasWebsite?: boolean;
+    hasSocial?: boolean;
     minRating?: number;
+    minReviews?: number;
     jobId?: string;
+    /** ISO country code, e.g. GB */
+    country?: string;
+    sort?: 'recent' | 'quality';
   } = {}) {
     const params = new URLSearchParams();
     if (options.page) params.set('page', options.page.toString());
     if (options.limit) params.set('limit', options.limit.toString());
     if (options.search) params.set('search', options.search);
-    if (options.hasEmail) params.set('hasEmail', 'true');
-    if (options.hasPhone) params.set('hasPhone', 'true');
+    // Explicit false is meaningful here, so check for undefined rather than truthiness.
+    if (options.hasEmail !== undefined) params.set('hasEmail', String(options.hasEmail));
+    if (options.verifiedEmail) params.set('verifiedEmail', 'true');
+    if (options.hasPhone !== undefined) params.set('hasPhone', String(options.hasPhone));
+    if (options.hasWebsite !== undefined) params.set('hasWebsite', String(options.hasWebsite));
+    if (options.hasSocial !== undefined) params.set('hasSocial', String(options.hasSocial));
     if (options.minRating) params.set('minRating', options.minRating.toString());
+    if (options.minReviews) params.set('minReviews', options.minReviews.toString());
     if (options.jobId) params.set('jobId', options.jobId);
+    if (options.country) params.set('country', options.country);
+    if (options.sort) params.set('sort', options.sort);
 
     return this.request<{
       leads: any[];
@@ -240,8 +276,11 @@ class ApiClient {
       withEmail: number;
       withPhone: number;
       enriched: number;
+      withoutWebsite: number;
+      withSocial: number;
       emailRate: number;
       phoneRate: number;
+      noWebsiteRate: number;
     }>('/leads/stats');
   }
 

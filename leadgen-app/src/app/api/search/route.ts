@@ -182,24 +182,19 @@ async function processSearch(jobId: string, keywords: string[], location: string
 // Helper to call Google Places Text Search
 async function fetchGooglePlaces(query: string, location: string) {
   if (!GOOGLE_PLACES_API_KEY) {
-    // Fallback to mock data if no key
-    // console.warn('No Google API Key, using mocks');
-    return mockPlaces(query);
+    throw new Error('GOOGLE_PLACES_API_KEY is not configured');
   }
 
-  try {
-    const url = `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(query + ' in ' + location)}&key=${GOOGLE_PLACES_API_KEY}`;
-    const res = await fetch(url);
-    const data = await res.json();
-    if (data.status !== 'OK' && data.status !== 'ZERO_RESULTS') {
-      console.error('Google API Error:', data);
-      return [];
-    }
-    return data.results || [];
-  } catch (e) {
-    console.error('Fetch error:', e);
-    return [];
+  const url = `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(query + ' in ' + location)}&key=${GOOGLE_PLACES_API_KEY}`;
+  const res = await fetch(url);
+  const data = await res.json();
+  if (data.status !== 'OK' && data.status !== 'ZERO_RESULTS') {
+    throw new Error(
+      `Google Places text search failed: ${data.status}` +
+        (data.error_message ? ` — ${data.error_message}` : '')
+    );
   }
+  return data.results || [];
 }
 
 // Helper to fetch details
@@ -220,16 +215,4 @@ async function fetchPlaceDetails(placeId: string) {
   } catch (e) {
     return {};
   }
-}
-
-// Fallback Mock Data
-function mockPlaces(query: string) {
-  return Array.from({ length: 5 }).map((_, i) => ({
-    name: `${query} Demo ${i+1}`,
-    formatted_address: `${100+i} Test St`,
-    rating: 4.5,
-    user_ratings_total: 100,
-    place_id: `mock-${i}`,
-    opening_hours: { open_now: true }
-  }));
 }

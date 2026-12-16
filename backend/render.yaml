@@ -1,0 +1,51 @@
+# Render blueprint for the LeadGen API.
+#
+# Deploys as a single Web Service, NOT a Background Worker. That matters:
+# Render's free tier excludes Background Workers, but the BullMQ processors are
+# imported into AppModule and run inside this same process, so they ride along
+# inside the web service and stay on the free plan.
+#
+# Postgres and Redis are external (Neon + Upstash) and are not declared here.
+services:
+  - type: web
+    name: leadgen-api
+    runtime: node
+    plan: free
+    region: frankfurt # closest available to Lagos
+    rootDir: backend
+    buildCommand: npm ci && npm run build && npx prisma migrate deploy
+    startCommand: npm run start:prod
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Render injects PORT automatically; main.ts already reads it.
+
+      # ---- Set these in the Render dashboard, not here ----
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_HOST
+        sync: false
+      - key: REDIS_PORT
+        sync: false
+      - key: REDIS_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_REFRESH_SECRET
+        sync: false
+      - key: GOOGLE_PLACES_API_KEY
+        sync: false
+      # Comma-separated. Add your Vercel production domain once you have it.
+      - key: FRONTEND_URL
+        sync: false
+
+      # ---- Non-secret defaults ----
+      - key: JWT_EXPIRES_IN
+        value: 15m
+      - key: JWT_REFRESH_EXPIRES_IN
+        value: 7d
+      - key: RATE_LIMIT_TTL
+        value: 60
+      - key: RATE_LIMIT_MAX
+        value: 60

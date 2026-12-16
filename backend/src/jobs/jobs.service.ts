@@ -43,7 +43,10 @@ export class JobsService {
         keywords: dto.keywords,
         location: dto.location,
         source,
-        filters: dto.filters || {},
+        country: dto.country || 'NG',
+        // Plain object copy: the validated DTO is a class instance, which
+        // Prisma's JSON input type does not accept.
+        filters: { ...(dto.filters || {}) },
         status: 'queued',
         estimatedLeads,
         creditsReserved: creditsNeeded,
@@ -59,6 +62,7 @@ export class JobsService {
         keywords: dto.keywords,
         location: dto.location,
         source,
+        country: dto.country || 'NG',
         filters: dto.filters,
       },
       {
@@ -210,6 +214,8 @@ export class JobsService {
         organizationId,
         keywords: job.keywords,
         location: job.location,
+        source: job.source,
+        country: job.country,
         filters: job.filters,
         resuming: true,
       },

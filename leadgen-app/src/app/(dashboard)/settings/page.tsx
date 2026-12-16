@@ -1,198 +1,118 @@
 'use client';
 
-import { useState } from 'react';
-import { 
-  User, 
-  CreditCard, 
-  Bell, 
-  Key, 
-  Save, 
-  CheckCircle,
-  Eye,
-  EyeOff
-} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Loader2 } from 'lucide-react';
+import { useAuth } from '@/lib/auth-context';
+import { api } from '@/lib/api';
 
+interface Credits {
+  available: number;
+  reserved: number;
+  lifetime: number;
+}
+
+/**
+ * Read-only by design. Integration keys (Google Places, OpenAI, Stripe) are read
+ * from the server environment at boot — there is no endpoint to change them from
+ * the browser, and pretending otherwise would be misleading.
+ */
 export default function SettingsPage() {
-  const [activeTab, setActiveTab] = useState('api');
-  const [showKey, setShowKey] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const router = useRouter();
+  const { user, organization, isLoading: authLoading, isAuthenticated } = useAuth();
+  const [credits, setCredits] = useState<Credits | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Mock initial state (this would come from env/db)
-  const [settings, setSettings] = useState({
-    googleKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY || 'AIzaSy********************',
-    openaiKey: 'sk-proj-********************',
-    maxSearchResults: 100,
-    emailNotifications: true,
-    autoEnrich: true,
-  });
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) {
+      router.push('/auth/login');
+      return;
+    }
+    if (isAuthenticated) {
+      api
+        .getCredits()
+        .then((result) => {
+          if (result.data) setCredits(result.data);
+        })
+        .finally(() => setIsLoading(false));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading, isAuthenticated]);
 
-  const handleSave = () => {
-    setIsLoading(true);
-    // Simulate API call
-    setTimeout(() => {
-      setIsLoading(false);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
-    }, 1000);
-  };
+  if (authLoading || isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <Loader2 className="w-6 h-6 animate-spin text-[var(--primary)]" />
+      </div>
+    );
+  }
 
-  const tabs = [
-    { id: 'profile', label: 'Profile', icon: User },
-    { id: 'api', label: 'API Keys', icon: Key },
-    { id: 'billing', label: 'Billing', icon: CreditCard },
-    { id: 'notifications', label: 'Notifications', icon: Bell },
+  const account = [
+    { label: 'Name', value: user?.name || '—' },
+    { label: 'Email', value: user?.email || '—' },
+    { label: 'Organization', value: organization?.name || '—' },
+  ];
+
+  const creditRows = [
+    { label: 'Available', value: credits?.available ?? 0 },
+    { label: 'Reserved', value: credits?.reserved ?? 0 },
+    { label: 'Lifetime', value: credits?.lifetime ?? 0 },
   ];
 
   return (
-    <div className="p-6 lg:p-8 max-w-5xl mx-auto">
-      {/* Header */}
-      <div className="mb-8">
-        <p className="text-sm text-[#94a3b8] font-medium">Settings</p>
-        <h1 className="text-2xl font-bold text-[#1e1b4b]">Account Settings</h1>
+    <div className="p-6 lg:p-10 max-w-3xl">
+      <div className="pb-6 border-b border-[var(--border)]">
+        <p className="eyebrow text-[var(--muted-foreground)]">Account</p>
+        <h1 className="display-title text-[var(--primary)] text-4xl mt-2">Settings</h1>
       </div>
 
-      <div className="grid md:grid-cols-4 gap-8">
-        {/* Sidebar Nav */}
-        <nav className="space-y-2">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-sm font-medium ${
-                  activeTab === tab.id
-                    ? 'bg-gradient-to-r from-[#6366f1] to-[#8b5cf6] text-white shadow-lg shadow-purple-500/20'
-                    : 'text-[#64748b] hover:bg-[#f8fafc] hover:text-[#1e1b4b]'
-                }`}
-              >
-                <Icon className="w-5 h-5" />
-                {tab.label}
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Content Area */}
-        <div className="md:col-span-3 space-y-6">
-          
-          {/* API Keys Section (Default Active) */}
-          {activeTab === 'api' && (
-            <div className="bg-white border border-[#e8eef7] rounded-2xl p-6 shadow-sm">
-              <h2 className="text-xl font-bold text-[#1e1b4b] mb-4 flex items-center gap-2">
-                <div className="w-10 h-10 bg-[#ede9fe] rounded-xl flex items-center justify-center">
-                  <Key className="w-5 h-5 text-[#6366f1]" />
-                </div>
-                API Configuration
-              </h2>
-              <p className="text-sm text-[#64748b] mb-6">
-                Connect your external services to enable search and enrichment features.
-              </p>
-
-              <div className="space-y-6">
-                {/* Google Maps Key */}
-                <div>
-                  <label className="block text-sm font-medium text-[#1e1b4b] mb-2">Google Places API Key</label>
-                  <div className="relative">
-                    <input
-                      type={showKey ? 'text' : 'password'}
-                      value={settings.googleKey}
-                      onChange={(e) => setSettings({ ...settings, googleKey: e.target.value })}
-                      className="w-full px-4 py-3 bg-[#f8fafc] border border-[#e8eef7] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6366f1]/30 focus:border-[#6366f1] pr-12 font-mono text-sm transition-all"
-                      placeholder="AIzaSy..."
-                    />
-                    <button 
-                      onClick={() => setShowKey(!showKey)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#94a3b8] hover:text-[#6366f1] transition"
-                    >
-                      {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                  <p className="text-xs text-[#94a3b8] mt-2">
-                    Required for location search. <a href="#" className="text-[#6366f1] hover:underline">Get a key here</a>.
-                  </p>
-                </div>
-
-                {/* OpenAI Key */}
-                <div>
-                  <label className="block text-sm font-medium text-[#1e1b4b] mb-2">OpenAI API Key (Optional)</label>
-                  <div className="relative">
-                    <input
-                      type="password"
-                      value={settings.openaiKey}
-                      onChange={(e) => setSettings({ ...settings, openaiKey: e.target.value })}
-                      className="w-full px-4 py-3 bg-[#f8fafc] border border-[#e8eef7] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#6366f1]/30 focus:border-[#6366f1] font-mono text-sm transition-all"
-                      placeholder="sk-proj-..."
-                    />
-                  </div>
-                  <p className="text-xs text-[#94a3b8] mt-2">
-                    Used for AI contact enrichment and lead scoring.
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-8 pt-6 border-t border-[#e8eef7] flex justify-end">
-                <button 
-                  onClick={handleSave}
-                  disabled={isLoading}
-                  className="px-6 py-2.5 bg-gradient-to-r from-[#6366f1] to-[#8b5cf6] text-white font-medium rounded-xl hover:shadow-lg hover:shadow-purple-500/30 transition-all flex items-center gap-2 disabled:opacity-50"
-                >
-                  {isLoading ? (
-                    'Saving...'
-                  ) : saved ? (
-                    <>
-                      <CheckCircle className="w-4 h-4" />
-                      Saved!
-                    </>
-                  ) : (
-                    <>
-                      <Save className="w-4 h-4" />
-                      Save Changes
-                    </>
-                  )}
-                </button>
-              </div>
+      <section className="mt-10">
+        <h2 className="eyebrow text-[var(--muted-foreground)]">Account</h2>
+        <dl className="border border-[var(--border)] mt-4">
+          {account.map((row) => (
+            <div
+              key={row.label}
+              className="flex justify-between gap-4 p-4 border-b border-[var(--border)] last:border-b-0"
+            >
+              <dt className="text-sm text-[var(--muted-foreground)]">{row.label}</dt>
+              <dd className="text-sm font-medium text-[var(--foreground)] text-right break-all">
+                {row.value}
+              </dd>
             </div>
-          )}
+          ))}
+        </dl>
+      </section>
 
-          {/* Profile Placeholder */}
-          {activeTab === 'profile' && (
-             <div className="bg-white border border-[#e8eef7] rounded-2xl p-6 text-center py-12">
-               <div className="w-20 h-20 mx-auto bg-[#ede9fe] rounded-full flex items-center justify-center mb-4">
-                 <User className="w-10 h-10 text-[#6366f1]" />
-               </div>
-               <h3 className="text-lg font-semibold text-[#1e1b4b]">Profile Settings</h3>
-               <p className="text-[#64748b] mb-6">Manage your personal information.</p>
-               <button className="text-[#6366f1] hover:underline text-sm font-medium">Update Password</button>
-             </div>
-          )}
-
-          {/* Billing Placeholder */}
-          {activeTab === 'billing' && (
-             <div className="bg-white border border-[#e8eef7] rounded-2xl p-6 text-center py-12">
-               <div className="w-20 h-20 mx-auto bg-[#fce7f3] rounded-full flex items-center justify-center mb-4">
-                 <CreditCard className="w-10 h-10 text-[#ec4899]" />
-               </div>
-               <h3 className="text-lg font-semibold text-[#1e1b4b]">Billing & Plans</h3>
-               <p className="text-[#64748b] mb-6">Current Plan: <strong className="text-[#6366f1]">Pro</strong> ($49/mo)</p>
-               <button className="px-4 py-2 bg-[#ede9fe] text-[#6366f1] rounded-xl font-medium hover:bg-[#ddd6fe] transition">Manage Subscription</button>
-             </div>
-          )}
-
-          {/* Notifications Placeholder */}
-          {activeTab === 'notifications' && (
-             <div className="bg-white border border-[#e8eef7] rounded-2xl p-6 text-center py-12">
-               <div className="w-20 h-20 mx-auto bg-[#dcfce7] rounded-full flex items-center justify-center mb-4">
-                 <Bell className="w-10 h-10 text-[#22c55e]" />
-               </div>
-               <h3 className="text-lg font-semibold text-[#1e1b4b]">Notification Settings</h3>
-               <p className="text-[#64748b] mb-6">Configure how you receive alerts and updates.</p>
-               <button className="px-4 py-2 bg-[#dcfce7] text-[#22c55e] rounded-xl font-medium hover:bg-[#bbf7d0] transition">Configure Alerts</button>
-             </div>
-          )}
+      <section className="mt-10">
+        <h2 className="eyebrow text-[var(--muted-foreground)]">Credits</h2>
+        <div className="grid grid-cols-3 border border-[var(--border)] mt-4">
+          {creditRows.map((row) => (
+            <div key={row.label} className="p-4 border-r border-[var(--border)] last:border-r-0">
+              <p className="eyebrow text-[var(--muted-foreground)]">{row.label}</p>
+              <p className="text-2xl font-semibold text-[var(--primary)] mt-1">
+                {row.value.toLocaleString()}
+              </p>
+            </div>
+          ))}
         </div>
-      </div>
+        <p className="text-xs text-[var(--muted-foreground)] mt-2">
+          One credit is consumed per lead stored.
+        </p>
+      </section>
+
+      <section className="mt-10">
+        <h2 className="eyebrow text-[var(--muted-foreground)]">Integrations</h2>
+        <div className="border border-[var(--border)] mt-4 p-5">
+          <p className="text-sm text-[var(--foreground)]">
+            Google Places, OpenAI and Stripe keys are read from the server environment
+            when the API starts.
+          </p>
+          <p className="text-sm text-[var(--muted-foreground)] mt-2">
+            To change one, update the environment variable on the host and restart the
+            API. They are deliberately not editable from the browser.
+          </p>
+        </div>
+      </section>
     </div>
   );
 }

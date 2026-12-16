@@ -12,9 +12,24 @@ async function bootstrap() {
   // Global prefix
   app.setGlobalPrefix('api/v1');
 
-  // CORS
+  // CORS. FRONTEND_URL accepts a comma-separated list so local dev, the Vercel
+  // production domain, and *.vercel.app preview deploys can all be allowed.
+  const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:3001')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+
   app.enableCors({
-    origin: process.env.FRONTEND_URL || 'http://localhost:3001',
+    origin: (origin, callback) => {
+      // Non-browser callers (curl, Render health checks) send no Origin header.
+      if (!origin) return callback(null, true);
+
+      const allowed =
+        allowedOrigins.includes(origin) ||
+        /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin);
+
+      callback(allowed ? null : new Error(`Origin not allowed by CORS: ${origin}`), allowed);
+    },
     credentials: true,
   });
 
@@ -27,7 +42,7 @@ async function bootstrap() {
     }),
   );
 
-  const port = process.env.PORT || 3000;
+  const port = process.env.PORT || 4000;
   await app.listen(port, '0.0.0.0');
   console.log(`🚀 LeadGen API running on http://localhost:${port}`);
 }

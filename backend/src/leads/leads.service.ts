@@ -1,5 +1,29 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { computeLeadScore } from '../common/lead-scoring';
+
+/**
+ * Fallback score for leads that have not been enriched yet (enrichment stores
+ * the real one in aiScore, using the job's scoring profile). Same rules as the
+ * enrichment score — see src/common/lead-scoring.ts.
+ */
+export function scoreLead(lead: {
+  website?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  emailStatus?: string | null;
+  emailType?: string | null;
+  reviewCount?: number | null;
+  rating?: unknown;
+  aiScore?: number | null;
+  enrichments?: Array<{ socialLinks?: unknown }>;
+}): number {
+  if (lead.aiScore != null) return lead.aiScore;
+  const socials = lead.enrichments?.[0]?.socialLinks;
+  const socialCount = socials && typeof socials === 'object' ? Object.keys(socials).length : 0;
+  return computeLeadScore({ ...lead, socialCount }).score;
+}
 
 @Injectable()
 export class LeadsService {
@@ -12,12 +36,35 @@ export class LeadsService {
       limit?: number;
       search?: string;
       hasEmail?: boolean;
+      /** Only leads whose email domain was verified to accept mail. */
+      verifiedEmail?: boolean;
       hasPhone?: boolean;
+      /** Tri-state: true = has a real site, false = none, undefined = either. */
+      hasWebsite?: boolean;
+      hasSocial?: boolean;
       minRating?: number;
+      minReviews?: number;
       jobId?: string;
+      /** ISO country code, e.g. GB. */
+      country?: string;
+      sort?: 'recent' | 'quality';
     } = {},
   ) {
-    const { page = 1, limit = 50, search, hasEmail, hasPhone, minRating, jobId } = options;
+    const {
+      page = 1,
+      limit = 50,
+      search,
+      hasEmail,
+      verifiedEmail,
+      hasPhone,
+      hasWebsite,
+      hasSocial,
+      minRating,
+      minReviews,
+      jobId,
+      country,
+      sort = 'recent',
+    } = options;
     const skip = (page - 1) * limit;
 
     const where: any = { organizationId };
@@ -30,26 +77,62 @@ export class LeadsService {
       ];
     }
 
-    if (hasEmail) {
-      where.email = { not: null };
+    if (hasEmail !== undefined) {
+      where.email = hasEmail ? { not: null } : null;
     }
 
-    if (hasPhone) {
-      where.phone = { not: null };
+    if (verifiedEmail) {
+      where.emailStatus = 'valid';
+    }
+
+    if (country) {
+      where.country = country.toUpperCase();
+    }
+
+    if (hasPhone !== undefined) {
+      where.phone = hasPhone ? { not: null } : null;
+    }
+
+    // Social URLs are never stored in `website` (the scraper routes them to an
+    // enrichment record), so this is a clean "has a real site" test.
+    if (hasWebsite !== undefined) {
+      where.website = hasWebsite ? { not: null } : null;
+    }
+
+    if (hasSocial !== undefined) {
+      where.enrichments = hasSocial
+        ? { some: { socialLinks: { not: Prisma.DbNull } } }
+        : { none: { socialLinks: { not: Prisma.DbNull } } };
     }
 
     if (minRating) {
       where.rating = { gte: minRating };
     }
 
+    if (minReviews) {
+      where.reviewCount = { gte: minReviews };
+    }
+
     if (jobId) {
       where.jobId = jobId;
     }
 
+    // Enriched leads carry a stored fit score; unenriched ones sort after them,
+    // ordered by the old heuristic (no website first, then most reviews).
+    const orderBy: any[] =
+      sort === 'quality'
+        ? [
+            { aiScore: { sort: 'desc', nulls: 'last' } },
+            { website: { sort: 'asc', nulls: 'first' } },
+            { reviewCount: { sort: 'desc', nulls: 'last' } },
+            { createdAt: 'desc' },
+          ]
+        : [{ createdAt: 'desc' }];
+
     const [leads, total] = await Promise.all([
       this.prisma.lead.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        orderBy,
         skip,
         take: limit,
         include: {
@@ -63,7 +146,7 @@ export class LeadsService {
     ]);
 
     return {
-      leads,
+      leads: leads.map((lead) => ({ ...lead, qualityScore: scoreLead(lead) })),
       pagination: {
         page,
         limit,
@@ -117,20 +200,32 @@ export class LeadsService {
   }
 
   async getStats(organizationId: string) {
-    const [total, withEmail, withPhone, enriched] = await Promise.all([
-      this.prisma.lead.count({ where: { organizationId } }),
-      this.prisma.lead.count({ where: { organizationId, email: { not: null } } }),
-      this.prisma.lead.count({ where: { organizationId, phone: { not: null } } }),
-      this.prisma.lead.count({ where: { organizationId, enrichmentStatus: 'enriched' } }),
-    ]);
+    const [total, withEmail, withPhone, enriched, withoutWebsite, withSocial] =
+      await Promise.all([
+        this.prisma.lead.count({ where: { organizationId } }),
+        this.prisma.lead.count({ where: { organizationId, email: { not: null } } }),
+        this.prisma.lead.count({ where: { organizationId, phone: { not: null } } }),
+        this.prisma.lead.count({ where: { organizationId, enrichmentStatus: 'enriched' } }),
+        this.prisma.lead.count({ where: { organizationId, website: null } }),
+        this.prisma.lead.count({
+          where: {
+            organizationId,
+            enrichments: { some: { socialLinks: { not: Prisma.DbNull } } },
+          },
+        }),
+      ]);
 
     return {
       total,
       withEmail,
       withPhone,
       enriched,
+      withoutWebsite,
+      withSocial,
       emailRate: total > 0 ? Math.round((withEmail / total) * 100) : 0,
       phoneRate: total > 0 ? Math.round((withPhone / total) * 100) : 0,
+      // The share of the list that matches the ICP: no site yet.
+      noWebsiteRate: total > 0 ? Math.round((withoutWebsite / total) * 100) : 0,
     };
   }
 }

@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { BullModule } from '@nestjs/bullmq';
 
 // Core Modules
+import { HealthModule } from './health/health.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
@@ -37,6 +38,7 @@ import { WorkersModule } from './workers/workers.module';
     }),
 
     // Core
+    HealthModule,
     PrismaModule,
     AuthModule,
     UsersModule,

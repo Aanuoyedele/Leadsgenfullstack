@@ -15,7 +15,7 @@ export class StripeWebhookController {
   ) {
     const secretKey = this.configService.get<string>('STRIPE_SECRET_KEY');
     if (secretKey) {
-      this.stripe = new Stripe(secretKey, { apiVersion: '2024-11-20.acacia' });
+      this.stripe = new Stripe(secretKey, { apiVersion: '2025-02-24.acacia' });
     }
   }
 

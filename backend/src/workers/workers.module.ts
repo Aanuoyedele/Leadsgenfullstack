@@ -6,13 +6,17 @@ import { EnrichProcessor } from './processors/enrich.processor';
 import { ExportProcessor } from './processors/export.processor';
 import { GooglePlacesService } from './services/google-places.service';
 import { AIEnrichService } from './services/ai-enrich.service';
+import { SocialResearchService } from './services/social-research.service';
+import { EmailVerifyService } from './services/email-verify.service';
 import { CreditsModule } from '../credits/credits.module';
 import { DirectoriesModule } from '../directories/directories.module';
+import { SourcesModule } from '../sources/sources.module';
 
 @Module({
   imports: [
     CreditsModule,
     DirectoriesModule,
+    SourcesModule,
     BullModule.registerQueue(
       { name: QUEUES.SCRAPE },
       { name: QUEUES.ENRICH },
@@ -25,7 +29,9 @@ import { DirectoriesModule } from '../directories/directories.module';
     ExportProcessor,
     GooglePlacesService,
     AIEnrichService,
+    SocialResearchService,
+    EmailVerifyService,
   ],
-  exports: [GooglePlacesService, AIEnrichService],
+  exports: [GooglePlacesService, AIEnrichService, SocialResearchService],
 })
 export class WorkersModule {}

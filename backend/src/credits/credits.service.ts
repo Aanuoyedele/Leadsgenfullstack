@@ -118,6 +118,10 @@ export class CreditsService {
     actualUsed: number,
     reserved: number,
   ): Promise<void> {
+    // reserveCredits skips admins entirely, so there is nothing to settle;
+    // settling anyway drives reservedCredits negative and inflates the balance.
+    if (await this.isAdminUser(organizationId)) return;
+
     const refund = Math.max(0, reserved - actualUsed);
 
     await this.prisma.$transaction(async (tx) => {
