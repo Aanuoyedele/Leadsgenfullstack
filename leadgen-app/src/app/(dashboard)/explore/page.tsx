@@ -8,9 +8,11 @@ import { Page, PageHeader, Panel, EmptyState, PageLoader, Pager, AVATAR_COLORS }
 import { useAuth } from '@/lib/auth-context';
 import { api } from '@/lib/api';
 import LeadDetailsModal from '@/components/LeadDetailsModal';
+import WhatsAppButton from '@/components/WhatsAppButton';
 import { PRIORITY, PRIORITY_FILTERS, WEBSITE_NEED, BOOKING_PLATFORM, type Priority, type ResearchFields } from '@/components/research';
 
 interface Lead extends ResearchFields {
+  country?: string | null;
   id: string;
   name: string;
   category: string;
@@ -379,6 +381,7 @@ function ExploreContent() {
                         {lead.phone}
                       </a>
                     )}
+                    <WhatsAppButton phone={lead.phone} country={lead.country} address={lead.address} name={lead.tradingName || lead.name} />
                     {lead.email && (
                       <a
                         href={`mailto:${lead.email}`}

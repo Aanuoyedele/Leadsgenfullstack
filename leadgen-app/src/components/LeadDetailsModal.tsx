@@ -31,6 +31,7 @@ import {
   AlertTriangle,
   Search
 } from 'lucide-react';
+import WhatsAppButton from '@/components/WhatsAppButton';
 import {
   ResearchFields,
   PRIORITY,
@@ -183,9 +184,9 @@ export default function LeadDetailsModal({ lead, isOpen, onClose }: LeadDetailsM
 
   return (
     <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm">
-      <div className="bg-white w-full max-w-2xl max-h-[92vh] sm:max-h-[90vh] overflow-hidden shadow-2xl rounded-t-[24px] sm:rounded-[24px] pb-[env(safe-area-inset-bottom)] sm:pb-0">
+      <div className="bg-white w-full max-w-2xl flex flex-col max-h-[92vh] max-h-[92dvh] sm:max-h-[90vh] overflow-hidden shadow-2xl rounded-t-[24px] sm:rounded-[24px] pb-[env(safe-area-inset-bottom)] sm:pb-0">
         {/* Header */}
-        <div className="p-6 border-b border-black/[0.05] flex items-start justify-between bg-white">
+        <div className="shrink-0 p-4 sm:p-6 border-b border-black/[0.05] flex items-start justify-between gap-3 bg-white">
           <div className="flex-1 pr-4">
             <button 
               onClick={openGoogleProfile}
@@ -224,7 +225,7 @@ export default function LeadDetailsModal({ lead, isOpen, onClose }: LeadDetailsM
         </div>
 
         {/* Content */}
-        <div className="p-4 sm:p-6 overflow-y-auto max-h-[calc(92vh-180px)] sm:max-h-[calc(90vh-200px)]">
+        <div className="flex-1 min-h-0 p-4 sm:p-6 overflow-y-auto overscroll-contain">
           <ResearchSection lead={lead} />
 
           {lead.scoreReasons && lead.scoreReasons.length > 0 && (
@@ -277,6 +278,8 @@ export default function LeadDetailsModal({ lead, isOpen, onClose }: LeadDetailsM
                 </div>
               </a>
             )}
+
+            <WhatsAppButton phone={lead.phone} country={lead.country} address={lead.address} name={lead.tradingName || lead.name} variant="card" />
 
             {lead.email && (
               <a
@@ -484,7 +487,7 @@ export default function LeadDetailsModal({ lead, isOpen, onClose }: LeadDetailsM
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-black/[0.05] flex items-center justify-between gap-2 bg-white">
+        <div className="shrink-0 p-4 border-t border-black/[0.05] flex items-center justify-between gap-2 bg-white">
           <span className={`text-sm font-medium ${
             lead.enrichmentStatus === 'enriched' ? 'text-[#2f7d4f]' : 'text-[#8a938c]'
           }`}>

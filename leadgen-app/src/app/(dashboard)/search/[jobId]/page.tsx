@@ -15,10 +15,13 @@ import {
   Download
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import WhatsAppButton from '@/components/WhatsAppButton';
 import { Page, PageHeader, Panel, PanelTitle, StatusPill, EmptyState, AVATAR_COLORS } from '@/components/dashboard/ui';
 import { BarcodeBars } from '@/components/dashboard/charts';
 
 interface Lead {
+  country?: string | null;
+  tradingName?: string | null;
   id: string;
   name: string;
   category: string;
@@ -340,6 +343,9 @@ export default function ActiveSearchPage({ params }: { params: Promise<{ jobId: 
                         <Phone className="h-3.5 w-3.5" />
                         {lead.phone}
                       </a>
+                    ) : null}
+                    {lead.phone ? (
+                      <WhatsAppButton phone={lead.phone} country={lead.country} address={lead.address} name={lead.tradingName || lead.name} />
                     ) : (
                       <span className="flex items-center gap-1.5 rounded-full px-3 py-1 text-black/35">
                         <Phone className="h-3.5 w-3.5" />
