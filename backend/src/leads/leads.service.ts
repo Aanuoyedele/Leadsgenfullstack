@@ -47,7 +47,9 @@ export class LeadsService {
       jobId?: string;
       /** ISO country code, e.g. GB. */
       country?: string;
-      sort?: 'recent' | 'quality';
+      sort?: 'recent' | 'quality' | 'priority';
+      /** Research priorities to include, e.g. ['A','B']. */
+      priority?: string[];
     } = {},
   ) {
     const {
@@ -64,6 +66,7 @@ export class LeadsService {
       jobId,
       country,
       sort = 'recent',
+      priority,
     } = options;
     const skip = (page - 1) * limit;
 
@@ -117,6 +120,10 @@ export class LeadsService {
       where.jobId = jobId;
     }
 
+    if (priority?.length) {
+      where.priority = { in: priority };
+    }
+
     // Enriched leads carry a stored fit score; unenriched ones sort after them,
     // ordered by the old heuristic (no website first, then most reviews).
     const orderBy: any[] =
@@ -127,7 +134,15 @@ export class LeadsService {
             { reviewCount: { sort: 'desc', nulls: 'last' } },
             { createdAt: 'desc' },
           ]
-        : [{ createdAt: 'desc' }];
+        : sort === 'priority'
+          ? [
+              // 'A' < 'B' < 'C' < 'no_footprint' < 'off_target' alphabetically.
+              { priority: { sort: 'asc', nulls: 'last' } },
+              { aiScore: { sort: 'desc', nulls: 'last' } },
+              { reviewCount: { sort: 'desc', nulls: 'last' } },
+              { createdAt: 'desc' },
+            ]
+          : [{ createdAt: 'desc' }];
 
     const [leads, total] = await Promise.all([
       this.prisma.lead.findMany({

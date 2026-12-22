@@ -40,6 +40,7 @@ export class LeadsController {
     @Query('jobId') jobId?: string,
     @Query('country') country?: string,
     @Query('sort') sort?: string,
+    @Query('priority') priority?: string,
   ) {
     return this.leadsService.findAll(req.user.organizationId, {
       page: parseInt(page || '1'),
@@ -55,7 +56,10 @@ export class LeadsController {
       minReviews: minReviews ? parseInt(minReviews) : undefined,
       jobId,
       country,
-      sort: sort === 'quality' ? 'quality' : 'recent',
+      sort: sort === 'quality' || sort === 'priority' ? sort : 'recent',
+      priority: priority
+        ? priority.split(',').map((p) => p.trim()).filter((p) => ['A', 'B', 'C', 'no_footprint', 'off_target'].includes(p))
+        : undefined,
     });
   }
 

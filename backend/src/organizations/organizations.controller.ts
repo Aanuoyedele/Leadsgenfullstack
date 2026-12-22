@@ -22,6 +22,11 @@ export class OrganizationsController {
     return this.organizationsService.getStats(req.user.organizationId);
   }
 
+  @Get('current/dashboard')
+  async getDashboard(@Request() req: any) {
+    return this.organizationsService.getDashboard(req.user.organizationId);
+  }
+
   @Patch('current')
   async updateSettings(@Request() req: any, @Body() body: { settings: Record<string, any> }) {
     return this.organizationsService.updateSettings(req.user.organizationId, body.settings);

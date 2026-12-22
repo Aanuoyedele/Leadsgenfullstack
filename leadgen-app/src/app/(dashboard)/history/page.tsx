@@ -2,18 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { 
-  Search, 
-  Clock, 
-  Download,
-  Play,
-  Pause,
-  X,
-  Eye,
-  Loader2,
-  RefreshCw,
-  MapPin
-} from 'lucide-react';
+import { Clock, Download, Play, Pause, X, Eye, RefreshCw, MapPin, Plus } from 'lucide-react';
+import Link from 'next/link';
+import { Page, PageHeader, Panel, StatusPill, IconButton, EmptyState, PageLoader, Pager, AVATAR_COLORS } from '@/components/dashboard/ui';
 import { useAuth } from '@/lib/auth-context';
 import { api } from '@/lib/api';
 
@@ -95,175 +86,124 @@ export default function HistoryPage() {
     }
   };
 
-  const getStatusStyles = (status: string) => {
-    switch (status) {
-      case 'completed':
-        return 'bg-[#e6f0ea] text-[#2f7d4f] border-[#cfe2d6]';
-      case 'running':
-        return 'bg-[#edf0ee] text-primary border-[#dfe4e0]';
-      case 'paused':
-        return 'bg-[#f3ecd9] text-[#9a6f16] border-[#e8dcb8]';
-      case 'failed':
-        return 'bg-[#f4e3e3] text-[#a33636] border-[#e8cfcf]';
-      case 'canceled':
-        return 'bg-[#f6f7f5] text-[#5c665f] border-[#e3e6e2]';
-      default:
-        return 'bg-[#f6f7f5] text-[#5c665f] border-[#e3e6e2]';
-    }
-  };
-
-  if (authLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
-  }
+  if (authLoading) return <PageLoader />;
 
   return (
-    <div className="p-6 lg:p-8">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between mb-8">
-        <div>
-          <p className="text-sm text-[#8a938c] font-medium">History</p>
-          <h1 className="text-2xl font-bold text-[#14201a]">Search History</h1>
-        </div>
-        
-        <button 
-          onClick={loadJobs}
-          className="mt-4 md:mt-0 px-6 py-3 bg-white border border-[#e3e6e2] font-medium hover:bg-[#f6f7f5] hover:border-primary/30 transition-all flex items-center gap-2 text-[#5c665f]"
-        >
-          <RefreshCw className="w-5 h-5" />
-          Refresh
-        </button>
-      </div>
+    <Page>
+      <PageHeader
+        eyebrow="History"
+        title="Search"
+        accent="history"
+        description={pagination.total ? `${pagination.total} searches run so far` : undefined}
+        actions={
+          <>
+            <button type="button" onClick={loadJobs} className="btn-outline">
+              <RefreshCw className="h-4 w-4" />
+              Refresh
+            </button>
+            <Link href="/search/new" className="btn-primary">
+              <Plus className="h-4 w-4" />
+              New search
+            </Link>
+          </>
+        }
+      />
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        </div>
+        <PageLoader />
       ) : jobs.length > 0 ? (
-        <div className="space-y-4">
-          {jobs.map((job) => (
-            <div
-              key={job.id}
-              className="bg-white border border-[#e3e6e2] p-5 hover:border-primary/30 transition-all"
-            >
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-2">
-                    <h3 className="font-semibold text-lg text-[#14201a]">
-                      {job.keywords.join(', ')}
-                    </h3>
-                    <span className={`px-3 py-1 text-xs font-medium capitalize border ${getStatusStyles(job.status)}`}>
-                      {job.status}
-                    </span>
-                  </div>
-                  
-                  <div className="flex flex-wrap items-center gap-4 text-sm text-[#5c665f]">
-                    <span className="flex items-center gap-1.5">
-                      <MapPin className="w-4 h-4" />
-                      {job.location}
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <Clock className="w-4 h-4" />
-                      {new Date(job.createdAt).toLocaleString()}
-                    </span>
-                  </div>
-
-                  {job.status === 'running' && (
-                    <div className="mt-4">
-                      <div className="flex items-center justify-between text-sm mb-2">
-                        <span className="text-[#5c665f]">Progress</span>
-                        <span className="text-primary font-semibold">{job.progress}%</span>
-                      </div>
-                      <div className="h-2 bg-[#f6f7f5] overflow-hidden">
-                        <div 
-                          className="h-full bg-primary transition-all"
-                          style={{ width: `${job.progress}%` }}
-                        />
+        <>
+          <Panel className="!p-2 sm:!p-3">
+            <ul className="divide-y divide-black/[0.05]">
+              {jobs.map((job, i) => {
+                const enrichedPct = job.leadsFound > 0 ? Math.round((job.leadsEnriched / job.leadsFound) * 100) : 0;
+                return (
+                  <li key={job.id} className="flex flex-col gap-4 rounded-[16px] p-3 transition hover:bg-[#f6f7f4] md:flex-row md:items-center">
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      <span
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] text-[16px] font-semibold capitalize text-white"
+                        style={{ background: AVATAR_COLORS[i % AVATAR_COLORS.length] }}
+                      >
+                        {(job.keywords[0] || '?').charAt(0)}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link href={`/search/${job.id}`} className="truncate text-[15px] font-medium capitalize text-[#141a16] hover:text-[var(--primary)]">
+                            {job.keywords.join(', ')}
+                          </Link>
+                          <StatusPill status={job.status} />
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-black/50">
+                          <span className="flex items-center gap-1">
+                            <MapPin className="h-3.5 w-3.5" />
+                            {job.location}
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <Clock className="h-3.5 w-3.5" />
+                            {new Date(job.createdAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        </div>
+                        {job.status === 'running' && (
+                          <div className="mt-2.5 flex items-center gap-3">
+                            <div className="progress-bar-container flex-1">
+                              <div className="progress-bar-fill" style={{ width: `${job.progress}%` }} />
+                            </div>
+                            <span className="text-[12px] font-semibold tabular-nums text-[var(--primary)]">{job.progress}%</span>
+                          </div>
+                        )}
                       </div>
                     </div>
-                  )}
-                </div>
 
-                <div className="flex flex-col md:flex-row items-start md:items-center gap-4">
-                  <div className="text-center md:text-right bg-[#f6f7f5] px-4 py-3">
-                    <div className="text-2xl font-bold text-[#14201a]">{job.leadsFound}</div>
-                    <div className="text-xs text-[#8a938c]">leads found</div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    {job.status === 'running' && (
-                      <button
-                        onClick={() => handlePause(job.id)}
-                        className="p-2.5 bg-[#f3ecd9] text-[#9a6f16] hover:bg-[#e8dcb8] transition-all"
-                        title="Pause"
-                      >
-                        <Pause className="w-5 h-5" />
-                      </button>
-                    )}
-                    
-                    {job.status === 'paused' && (
-                      <button
-                        onClick={() => handleResume(job.id)}
-                        className="p-2.5 bg-[#e6f0ea] text-[#2f7d4f] hover:bg-[#cfe2d6] transition-all"
-                        title="Resume"
-                      >
-                        <Play className="w-5 h-5" />
-                      </button>
-                    )}
-
-                    {(job.status === 'running' || job.status === 'paused' || job.status === 'queued') && (
-                      <button
-                        onClick={() => handleCancel(job.id)}
-                        className="p-2.5 bg-[#f4e3e3] text-[#a33636] hover:bg-[#e8cfcf] transition-all"
-                        title="Cancel"
-                      >
-                        <X className="w-5 h-5" />
-                      </button>
-                    )}
-
-                    {job.status === 'completed' && job.leadsFound > 0 && (
-                      <button
-                        onClick={() => handleExport(job.id)}
-                        className="p-2.5 bg-[#f6f0e6] text-[#a7824b] hover:bg-[#ece0cc] transition-all"
-                        title="Export"
-                      >
-                        <Download className="w-5 h-5" />
-                      </button>
-                    )}
-
-                    <button
-                      onClick={() => router.push(`/explore?jobId=${job.id}`)}
-                      className="p-2.5 bg-[#edf0ee] text-primary hover:bg-[#dfe4e0] transition-all"
-                      title="View Leads"
-                    >
-                      <Eye className="w-5 h-5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+                    <div className="flex items-center gap-3 md:gap-5">
+                      <div className="text-left md:text-right">
+                        <p className="text-[22px] font-medium leading-none tabular-nums text-[#141a16]">{job.leadsFound.toLocaleString()}</p>
+                        <p className="mt-1 text-[11px] text-black/45">leads · {enrichedPct}% enriched</p>
+                      </div>
+                      <div className="ml-auto flex items-center gap-2">
+                        {job.status === 'running' && (
+                          <IconButton label="Pause" onClick={() => handlePause(job.id)}>
+                            <Pause className="h-4 w-4" />
+                          </IconButton>
+                        )}
+                        {job.status === 'paused' && (
+                          <IconButton label="Resume" tone="green" onClick={() => handleResume(job.id)}>
+                            <Play className="h-4 w-4" />
+                          </IconButton>
+                        )}
+                        {(job.status === 'running' || job.status === 'paused' || job.status === 'queued') && (
+                          <IconButton label="Cancel" tone="red" onClick={() => handleCancel(job.id)}>
+                            <X className="h-4 w-4" />
+                          </IconButton>
+                        )}
+                        {job.status === 'completed' && job.leadsFound > 0 && (
+                          <IconButton label="Export CSV" tone="orange" onClick={() => handleExport(job.id)}>
+                            <Download className="h-4 w-4" />
+                          </IconButton>
+                        )}
+                        <IconButton label="View leads" tone="dark" onClick={() => router.push(`/explore?jobId=${job.id}`)}>
+                          <Eye className="h-4 w-4" />
+                        </IconButton>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </Panel>
+          <Pager page={pagination.page} pages={pagination.pages} onChange={(page) => setPagination((p) => ({ ...p, page }))} />
+        </>
       ) : (
-        <div className="text-center py-20 bg-white border border-[#e3e6e2]">
-          <div className="w-20 h-20 mx-auto bg-[#edf0ee] rounded-full flex items-center justify-center mb-4">
-            <Clock className="w-10 h-10 text-primary" />
-          </div>
-          <h3 className="text-xl font-semibold text-[#14201a] mb-2">No search history</h3>
-          <p className="text-[#5c665f] mb-6">
-            Your completed searches will appear here.
-          </p>
-          <button
-            onClick={() => router.push('/search/new')}
-            className="px-6 py-3 bg-primary text-white font-medium transition-all"
-          >
-            Start Your First Search
-          </button>
-        </div>
+        <EmptyState
+          icon={<Clock className="h-6 w-6" />}
+          title="No search history"
+          body="Your searches will appear here."
+          action={
+            <Link href="/search/new" className="btn-primary">
+              Start your first search
+            </Link>
+          }
+        />
       )}
-    </div>
+    </Page>
   );
 }

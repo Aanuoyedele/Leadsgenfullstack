@@ -66,6 +66,16 @@ export class ExportProcessor extends WorkerHost {
         'AI Score': lead.aiScore?.toString() || '',
         Niche: lead.niche || '',
         'Place ID': lead.placeId || '',
+        Priority: lead.priority || '',
+        'Trading Name': lead.tradingName || '',
+        'Website Need': (lead.websiteNeed || '').replace(/_/g, ' '),
+        'Booking Page': lead.bookingUrl || '',
+        Instagram: socialOf(lead, 'instagram'),
+        Facebook: socialOf(lead, 'facebook'),
+        'Match Confidence': (lead.matchConfidence || '').replace(/_/g, ' '),
+        'Pitch Angle': lead.pitchAngle || '',
+        'Company Number': lead.registrationNumber || '',
+        'Contact Rule': lead.contactRestriction || '',
       }));
 
       // Generate file
@@ -86,6 +96,16 @@ export class ExportProcessor extends WorkerHost {
         'AI Score',
         'Niche',
         'Place ID',
+        'Priority',
+        'Trading Name',
+        'Website Need',
+        'Booking Page',
+        'Instagram',
+        'Facebook',
+        'Match Confidence',
+        'Pitch Angle',
+        'Company Number',
+        'Contact Rule',
       ];
 
       if (format === 'xlsx') {
@@ -148,4 +168,13 @@ export class ExportProcessor extends WorkerHost {
       throw error;
     }
   }
+}
+
+/** First social profile of a platform recorded on any enrichment. */
+function socialOf(lead: { enrichments?: Array<{ socialLinks: unknown }> }, platform: string): string {
+  for (const e of lead.enrichments ?? []) {
+    const links = e.socialLinks as Record<string, string> | null;
+    if (links && typeof links === 'object' && links[platform]) return links[platform];
+  }
+  return '';
 }

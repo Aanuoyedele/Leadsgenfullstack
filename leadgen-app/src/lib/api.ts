@@ -163,7 +163,12 @@ class ApiClient {
       totalLeads: number;
       availableCredits: number;
       reservedCredits: number;
+      unlimitedCredits?: boolean;
     }>('/organizations/current/stats');
+  }
+
+  async getDashboard() {
+    return this.request<import('@/components/dashboard/types').DashboardData>('/organizations/current/dashboard');
   }
 
   // Credits
@@ -172,6 +177,7 @@ class ApiClient {
       available: number;
       reserved: number;
       lifetime: number;
+      unlimited?: boolean;
     }>('/credits');
   }
 
@@ -246,7 +252,9 @@ class ApiClient {
     jobId?: string;
     /** ISO country code, e.g. GB */
     country?: string;
-    sort?: 'recent' | 'quality';
+    sort?: 'recent' | 'quality' | 'priority';
+    /** Research priorities, e.g. ['A','B'] */
+    priority?: string[];
   } = {}) {
     const params = new URLSearchParams();
     if (options.page) params.set('page', options.page.toString());
@@ -263,6 +271,7 @@ class ApiClient {
     if (options.jobId) params.set('jobId', options.jobId);
     if (options.country) params.set('country', options.country);
     if (options.sort) params.set('sort', options.sort);
+    if (options.priority?.length) params.set('priority', options.priority.join(','));
 
     return this.request<{
       leads: any[];

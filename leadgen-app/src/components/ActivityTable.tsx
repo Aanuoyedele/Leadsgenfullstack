@@ -24,7 +24,7 @@ const iconColorMap: Record<string, string> = {
   red: 'bg-[#f4e3e3] text-[#a33636]',
   purple: 'bg-[#edf0ee] text-primary',
   green: 'bg-[#e6f0ea] text-[#2f7d4f]',
-  pink: 'bg-[#f6f0e6] text-[#a7824b]',
+  pink: 'bg-[#fcece6] text-[#e4562e]',
 };
 
 const statusBadgeMap: Record<string, string> = {

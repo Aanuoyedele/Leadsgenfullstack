@@ -4,7 +4,18 @@ import { Job } from 'bullmq';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AIEnrichService } from '../services/ai-enrich.service';
-import { SocialResearchService } from '../services/social-research.service';
+import { BusinessResearchService, BusinessResearchResult } from '../services/business-research.service';
+import {
+  classifyRegisteredAddress,
+  derivePriority,
+  deriveWebsiteNeed,
+  fallbackPitch,
+  isBookingPage,
+  bookingPlatformOf,
+  looksLikeVirtualOffice,
+  ResearchDetails,
+} from '../../common/research';
+import { countryConfig } from '../../common/countries';
 import { EmailVerifyService, EmailVerification } from '../services/email-verify.service';
 import { HunterService } from '../../sources/hunter.service';
 import { formatPhone } from '../../common/phone';
@@ -27,7 +38,7 @@ export class EnrichProcessor extends WorkerHost {
   constructor(
     private prisma: PrismaService,
     private aiEnrich: AIEnrichService,
-    private socialResearch: SocialResearchService,
+    private businessResearch: BusinessResearchService,
     private emailVerify: EmailVerifyService,
     private hunter: HunterService,
   ) {
@@ -57,26 +68,34 @@ export class EnrichProcessor extends WorkerHost {
       // Crawl the homepage plus contact/about/team pages.
       const enrichmentData = await this.aiEnrich.enrichFromWebsite(targetSite);
 
-      // No site to crawl: these are the ICP leads, and their profiles can only
-      // be found by searching the web. Grounded + verified — see the service.
+      // Leads with no site of their own (the ICP) and registry leads (whose
+      // registered office says little about how they trade) get desk research:
+      // trading name, booking pages, socials, website need. Grounded + verified.
+      const isRegistry = lead.source === 'companies_house' || lead.source === 'abn_lookup';
+      const ownSite = targetSite && !isBookingPage(targetSite) ? targetSite : undefined;
       let researchNote: string | undefined;
-      if (!targetSite) {
-        const research = await this.socialResearch.research({
+      let research: BusinessResearchResult | null = null;
+      if (!ownSite || isRegistry) {
+        research = await this.businessResearch.research({
           name: lead.name,
-          address: lead.address,
           category: lead.category,
+          address: lead.address,
+          isRegistry,
+          countryName: lead.country ? countryConfig(lead.country).name : null,
+          registrationNumber: lead.registrationNumber,
+          incorporatedOn: lead.incorporatedOn,
+          website: lead.website,
         });
+        researchNote = research.skipped;
 
-        researchNote = research.skippedReason;
-
-        if (research.links.length > 0) {
-          Object.assign(
-            enrichmentData.socialLinks,
-            SocialResearchService.toSocialLinks(research.links),
-          );
+        if (Object.keys(research.socialLinks).length > 0) {
+          Object.assign(enrichmentData.socialLinks, research.socialLinks);
           enrichmentData.source = 'web_search';
-          enrichmentData.raw = { research: research.links };
         }
+        enrichmentData.raw = { ...(enrichmentData.raw ?? {}), research };
+        // Feed public business contacts into the normal verification below.
+        if (research.email) enrichmentData.emails.push(research.email);
+        if (research.phone) enrichmentData.phones.unshift(research.phone);
       }
 
       // Verify every candidate (an existing lead email included) and keep the
@@ -91,7 +110,9 @@ export class EnrichProcessor extends WorkerHost {
         ? null
         : enrichmentData.emails.includes(best.email)
           ? 'website'
-          : lead.emailSource ?? 'directory';
+          : research?.email === best.email
+            ? 'research'
+            : lead.emailSource ?? 'directory';
 
       // No named person found on the site: ask Hunter who works there. For
       // registry leads with known directors, look up a director directly.
@@ -152,6 +173,48 @@ export class EnrichProcessor extends WorkerHost {
         scoringProfile,
       );
 
+      // Research classification, for every lead (researched or not).
+      const foundSite = research?.website && !lead.website ? research.website : null;
+      const bookingUrl =
+        research?.bookingUrl ?? (lead.website && isBookingPage(lead.website) ? lead.website : null);
+      const websiteNeed = deriveWebsiteNeed({
+        website: lead.website ?? foundSite,
+        bookingUrl,
+        signals: enrichmentData.signals ?? null,
+        weakSite: research?.websiteWeak,
+      });
+      const ranResearch = !!research && !research.skipped;
+      const tradingStatus = research?.tradingStatus ?? (isRegistry ? 'unclear' : 'trading');
+      const matchConfidence = research?.matchConfidence ?? (isRegistry ? 'none' : 'confirmed');
+      const registeredAddressType = !isRegistry
+        ? null
+        : looksLikeVirtualOffice(lead.address)
+          ? 'virtual_office'
+          : research?.registeredAddressType && research.registeredAddressType !== 'unknown'
+            ? research.registeredAddressType
+            : classifyRegisteredAddress(lead.address, research?.tradingAddress);
+      const priority = derivePriority({
+        offTarget: research?.offTarget,
+        tradingStatus,
+        websiteNeed,
+        matchConfidence,
+        registeredAddressType: registeredAddressType ?? 'shop',
+        incorporatedOn: lead.incorporatedOn,
+        reachable: !!(phone || best?.email || socialCount > 0 || bookingUrl),
+      });
+      const bookingPlatform = bookingPlatformOf(bookingUrl);
+      const pitchAngle =
+        research?.pitchAngle ??
+        (priority === 'off_target' ? null : fallbackPitch({ websiteNeed, bookingPlatform, category: lead.category }));
+      const researchDetails: ResearchDetails = {
+        note: research?.note ?? research?.offTargetReason,
+        evidence: research?.evidence,
+        sources: research?.sources?.length ? research.sources : undefined,
+        reviews: research?.reviews,
+        hours: research?.hours,
+        skipReason: research?.skipped,
+      };
+
       // Save enrichment
       await this.prisma.leadEnrichment.create({
         data: {
@@ -190,6 +253,19 @@ export class EnrichProcessor extends WorkerHost {
             ? (enrichmentData.signals as unknown as Prisma.InputJsonValue)
             : Prisma.DbNull,
           niche: enrichmentData.niche,
+          website: foundSite ?? undefined,
+          tradingName: research?.tradingName ?? undefined,
+          tradingAddress: isRegistry ? research?.tradingAddress ?? undefined : lead.address,
+          registeredAddressType,
+          tradingStatus,
+          websiteNeed,
+          matchConfidence,
+          priority,
+          bookingUrl,
+          bookingPlatform,
+          pitchAngle,
+          research: researchDetails as unknown as Prisma.InputJsonValue,
+          researchedAt: ranResearch ? new Date() : undefined,
           enrichmentStatus: 'enriched',
           enrichedAt: new Date(),
         },

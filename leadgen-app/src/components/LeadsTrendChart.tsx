@@ -11,7 +11,7 @@ export interface TrendPoint {
   label: string;
 }
 
-const SERIES_COLOR = '#376044';
+const SERIES_COLOR = '#375f44';
 const SURFACE = '#ffffff';
 const GRID = '#e3e6e2';
 const AXIS_TEXT = '#5c665f';

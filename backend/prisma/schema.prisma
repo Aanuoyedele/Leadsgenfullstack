@@ -232,6 +232,20 @@ model Lead {
   incorporatedOn     DateTime?
   decisionMakers     Json? // [{name, role, email?}]
   contactRestriction String? // ok, consent_required, published_only, check_entity
+  // Research (see src/common/research.ts). Modelled on manual desk research:
+  // public business channels only, never directors' personal details.
+  tradingName           String? // the name the business trades under, if not the legal name
+  tradingAddress        String? // public salon/shop address, distinct from the registered office
+  registeredAddressType String? // shop, business_unit, residential, virtual_office, overseas, unknown
+  tradingStatus         String? // trading, likely_trading, new_no_footprint, unclear
+  websiteNeed           String? // no_website, booking_page_only, weak_website, has_website, unknown
+  matchConfidence       String? // confirmed, probable_address, probable_name, unconfirmed, none
+  priority              String? // A, B, C, no_footprint, off_target
+  bookingUrl            String?
+  bookingPlatform       String? // fresha, treatwell, booksy, vagaro, setmore, other
+  pitchAngle            String?
+  research              Json? // {note, evidence, sources[], companyStatus, companyNotes, reviews, hours}
+  researchedAt          DateTime?
   niche            String?
   businessSize     String?
   enrichmentStatus String   @default("pending") // pending, enriched, failed, skipped
@@ -255,6 +269,7 @@ model Lead {
   @@index([organizationId, placeId])
   @@index([source])
   @@index([organizationId, country])
+  @@index([organizationId, priority])
   @@unique([organizationId, dedupeHash])
   @@map("leads")
 }

@@ -40,7 +40,7 @@ export default function StatsCard({
       subtitle: 'bg-white/20 text-white/80',
     },
     secondary: {
-      container: 'bg-[#a7824b] text-white shadow-lg',
+      container: 'bg-[#e4562e] text-white shadow-lg',
       icon: 'bg-white/20 text-white',
       title: 'text-white/80',
       value: 'text-white',

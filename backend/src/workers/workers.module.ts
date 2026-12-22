@@ -7,6 +7,7 @@ import { ExportProcessor } from './processors/export.processor';
 import { GooglePlacesService } from './services/google-places.service';
 import { AIEnrichService } from './services/ai-enrich.service';
 import { SocialResearchService } from './services/social-research.service';
+import { BusinessResearchService } from './services/business-research.service';
 import { EmailVerifyService } from './services/email-verify.service';
 import { CreditsModule } from '../credits/credits.module';
 import { DirectoriesModule } from '../directories/directories.module';
@@ -30,6 +31,7 @@ import { SourcesModule } from '../sources/sources.module';
     GooglePlacesService,
     AIEnrichService,
     SocialResearchService,
+    BusinessResearchService,
     EmailVerifyService,
   ],
   exports: [GooglePlacesService, AIEnrichService, SocialResearchService],

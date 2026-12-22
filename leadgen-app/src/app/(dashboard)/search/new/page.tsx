@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { 
   MapPin, 
   Tag, 
@@ -20,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { api } from '@/lib/api';
+import { Page, PageHeader, Panel } from '@/components/dashboard/ui';
 
 type DataSource = 'google_places' | 'yellowpages' | 'bbb' | 'companies_house' | 'abn_lookup' | 'foursquare';
 
@@ -211,7 +213,13 @@ export default function NewSearchPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [keywordInput, setKeywordInput] = useState('');
-  
+  const [unlimitedCredits, setUnlimitedCredits] = useState(false);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    api.getCredits().then((r) => setUnlimitedCredits(!!r.data?.unlimited));
+  }, [isAuthenticated]);
+
   const [formData, setFormData] = useState<FormData>({
     keywords: [],
     location: '',
@@ -330,47 +338,71 @@ export default function NewSearchPage() {
     }
   };
 
-  return (
-    <div className="min-h-[80vh] flex items-center justify-center p-4 md:p-8">
-      <div className="w-full max-w-2xl">
-        {/* Progress */}
-        <div className="flex items-center justify-center mb-8">
-          {[1, 2, 3, 4].map((s) => (
-            <div key={s} className="flex items-center">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold transition ${
-                s === step
-                  ? 'bg-primary text-white'
-                  : s < step
-                  ? 'bg-success text-white'
-                  : 'bg-muted text-muted-foreground'
-              }`}>
-                {s < step ? '✓' : s}
-              </div>
-              {s < 4 && (
-                <div className={`w-16 h-1 mx-2 ${
-                  s < step ? 'bg-success' : 'bg-muted'
-                }`} />
-              )}
-            </div>
-          ))}
-        </div>
+  const STEPS = ['Source', 'Keywords', 'Location', 'Review'];
 
-        <div className="bg-card border border-border p-8">
+  return (
+    <Page className="mx-auto max-w-3xl">
+      <PageHeader
+        eyebrow={`Step ${step} of 4`}
+        title="New"
+        accent="search"
+        description="Pick a market, say what you're after, and we'll collect the leads."
+        actions={
+          <Link href="/dashboard" className="btn-outline">
+            <ArrowLeft className="h-4 w-4" />
+            Dashboard
+          </Link>
+        }
+      />
+
+      {/* Progress */}
+      <Panel className="!px-4 !py-3.5 sm:!px-6">
+        <ol className="flex items-center">
+          {STEPS.map((label, idx) => {
+            const s = idx + 1;
+            const done = s < step;
+            const current = s === step;
+            return (
+              <li key={label} className={`flex items-center ${s < 4 ? 'flex-1' : ''}`}>
+                <span className="flex items-center gap-2">
+                  <span
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold transition ${
+                      current
+                        ? 'bg-[var(--primary)] text-white ring-4 ring-[rgba(55,95,68,0.15)]'
+                        : done
+                          ? 'bg-[rgba(55,95,68,0.12)] text-[var(--primary)]'
+                          : 'bg-[#f1f3ef] text-black/40'
+                    }`}
+                  >
+                    {done ? '✓' : s}
+                  </span>
+                  <span className={`hidden text-[13px] sm:inline ${current ? 'font-medium text-[#141a16]' : 'text-black/45'}`}>{label}</span>
+                </span>
+                {s < 4 && (
+                  <span className={`mx-2 h-[3px] flex-1 rounded-full sm:mx-3 ${done ? 'bg-[var(--primary)]' : 'bg-[#eef0ec]'}`} />
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </Panel>
+
+      <Panel className="sm:!p-8">
           {/* Step 1: Data Source */}
           {step === 1 && (
             <div>
               <div className="text-center mb-8">
-                <div className="w-16 h-16 bg-primary/10 flex items-center justify-center mx-auto mb-4">
-                  <Globe className="w-8 h-8 text-primary" />
+                <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                  <Globe className="w-6 h-6 text-primary" />
                 </div>
-                <h2 className="text-2xl font-bold mb-2">Choose Market & Source</h2>
+                <h2 className="text-[24px] font-medium tracking-tight mb-1.5">Choose Market & Source</h2>
                 <p className="text-muted-foreground">
                   Pick the country to prospect in, then where to find leads.
                 </p>
               </div>
 
               <div className="mb-6">
-                <label htmlFor="country" className="text-sm text-muted-foreground mb-2 block">
+                <label htmlFor="country" className="text-[13px] font-medium text-[#141a16] mb-2 block">
                   Country
                 </label>
                 <select
@@ -395,22 +427,22 @@ export default function NewSearchPage() {
                       key={source.value}
                       onClick={() => !isDisabled && setFormData(prev => ({ ...prev, source: source.value }))}
                       disabled={isDisabled}
-                      className={`w-full p-4 border-2 transition-all flex items-center gap-4 text-left ${
+                      className={`w-full p-4 rounded-[16px] border-2 transition-all flex items-center gap-4 text-left ${
                         isDisabled
-                          ? 'border-border bg-muted/30 cursor-not-allowed opacity-60'
+                          ? 'border-transparent bg-[#f6f7f4] cursor-not-allowed opacity-60'
                           : isSelected
                           ? 'border-primary bg-primary/5'
-                          : 'border-border hover:border-primary/50'
+                          : 'border-black/[0.06] hover:border-primary/40'
                       }`}
                     >
-                      <div className={`w-12 h-12 ${source.color} flex items-center justify-center text-white ${isDisabled ? 'opacity-50' : ''}`}>
+                      <div className={`w-12 h-12 rounded-[14px] ${source.color} flex items-center justify-center text-white ${isDisabled ? 'opacity-50' : ''}`}>
                         <Icon className="w-6 h-6" />
                       </div>
                       <div className="flex-1">
                         <div className="flex items-center gap-2">
                           <p className="font-semibold">{source.label}</p>
                           {source.comingSoon && (
-                            <span className="px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-700">
+                            <span className="badge-pending">
                               Coming Soon
                             </span>
                           )}
@@ -420,7 +452,7 @@ export default function NewSearchPage() {
                       <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
                         isDisabled ? 'border-muted-foreground/30' : isSelected ? 'border-primary bg-primary' : 'border-muted'
                       }`}>
-                        {isSelected && !isDisabled && <div className="w-2 h-2 bg-white" />}
+                        {isSelected && !isDisabled && <div className="w-2 h-2 rounded-full bg-white" />}
                       </div>
                     </button>
                   );
@@ -429,7 +461,7 @@ export default function NewSearchPage() {
 
               <button
                 onClick={() => setStep(2)}
-                className="w-full py-3.5 bg-primary text-white font-semibold hover:bg-primary/90 transition flex items-center justify-center gap-2"
+                className="btn-primary w-full !py-3.5"
               >
                 Continue
                 <ArrowRight className="w-5 h-5" />
@@ -441,10 +473,10 @@ export default function NewSearchPage() {
           {step === 2 && (
             <div>
               <div className="text-center mb-8">
-                <div className="w-16 h-16 bg-primary/10 flex items-center justify-center mx-auto mb-4">
-                  <Tag className="w-8 h-8 text-primary" />
+                <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                  <Tag className="w-6 h-6 text-primary" />
                 </div>
-                <h2 className="text-2xl font-bold mb-2">What are you looking for?</h2>
+                <h2 className="text-[24px] font-medium tracking-tight mb-1.5">What are you looking for?</h2>
                 <p className="text-muted-foreground">
                   Add keywords or business categories to search.
                 </p>
@@ -457,7 +489,7 @@ export default function NewSearchPage() {
                   onChange={(e) => setKeywordInput(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder="Type a keyword and press Enter..."
-                  className="w-full px-4 py-3 bg-muted/30 border border-border focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="input-field"
                 />
                 {formData.source === 'companies_house' && (
                   <p className="text-xs text-muted-foreground mt-2">
@@ -476,12 +508,12 @@ export default function NewSearchPage() {
                   {formData.keywords.map((keyword) => (
                     <span
                       key={keyword}
-                      className="px-4 py-2 bg-primary/10 text-primary flex items-center gap-2"
+                      className="rounded-full pl-4 pr-1.5 py-1.5 bg-primary/10 text-primary text-sm flex items-center gap-2"
                     >
                       {keyword}
                       <button
                         onClick={() => removeKeyword(keyword)}
-                        className="hover:text-red-500 transition"
+                        className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-primary/15 transition" aria-label={`Remove ${keyword}`}
                       >
                         ×
                       </button>
@@ -502,7 +534,7 @@ export default function NewSearchPage() {
                       key={cat}
                       onClick={() => addKeyword(cat)}
                       disabled={formData.keywords.includes(cat)}
-                      className="px-3 py-1.5 bg-muted/50 border border-border text-sm hover:border-primary/50 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="rounded-full px-3.5 py-1.5 bg-[#f1f3ef] text-sm text-black/70 hover:bg-primary/10 hover:text-primary transition disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {cat}
                     </button>
@@ -513,7 +545,7 @@ export default function NewSearchPage() {
               <div className="flex gap-3">
                 <button
                   onClick={() => setStep(1)}
-                  className="px-6 py-3.5 bg-muted/50 font-medium hover:bg-muted transition flex items-center gap-2"
+                  className="btn-outline !py-3.5 !px-5"
                 >
                   <ArrowLeft className="w-5 h-5" />
                   Back
@@ -521,7 +553,7 @@ export default function NewSearchPage() {
                 <button
                   onClick={() => setStep(3)}
                   disabled={formData.keywords.length === 0}
-                  className="flex-1 py-3.5 bg-primary text-white font-semibold hover:bg-primary/90 transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="btn-primary flex-1 !py-3.5"
                 >
                   Continue
                   <ArrowRight className="w-5 h-5" />
@@ -534,10 +566,10 @@ export default function NewSearchPage() {
           {step === 3 && (
             <div>
               <div className="text-center mb-8">
-                <div className="w-16 h-16 bg-secondary/10 flex items-center justify-center mx-auto mb-4">
-                  <MapPin className="w-8 h-8 text-secondary" />
+                <div className="w-14 h-14 rounded-full bg-secondary/10 flex items-center justify-center mx-auto mb-4">
+                  <MapPin className="w-6 h-6 text-secondary" />
                 </div>
-                <h2 className="text-2xl font-bold mb-2">Where should we search?</h2>
+                <h2 className="text-[24px] font-medium tracking-tight mb-1.5">Where should we search?</h2>
                 <p className="text-muted-foreground">
                   {formData.source === 'abn_lookup'
                     ? `A city, state (e.g. NSW) or postcode in ${country.name}.`
@@ -552,11 +584,11 @@ export default function NewSearchPage() {
                 value={formData.location}
                 onChange={(e) => setFormData((prev) => ({ ...prev, location: e.target.value }))}
                 placeholder={country.placeholder}
-                className="w-full px-4 py-3 bg-muted/30 border border-border focus:outline-none focus:ring-2 focus:ring-secondary mb-6"
+                className="input-field mb-6"
               />
 
               <div className="mb-6">
-                <label className="text-sm text-muted-foreground mb-2 block">
+                <label className="text-[13px] font-medium text-[#141a16] mb-2 block">
                   Estimated leads to collect: <span className="text-foreground font-medium">{formData.estimatedLeads}</span>
                 </label>
                 <input
@@ -575,7 +607,7 @@ export default function NewSearchPage() {
               </div>
 
               {formData.source !== 'yellowpages' && formData.source !== 'bbb' && (
-                <div className="border border-border p-5 mb-6 space-y-5">
+                <div className="rounded-[18px] border border-black/[0.06] p-5 mb-6 space-y-5">
                   <div>
                     <p className="field-label mb-1">Lead quality</p>
                     <p className="text-xs text-muted-foreground">
@@ -584,7 +616,7 @@ export default function NewSearchPage() {
                   </div>
 
                   <div>
-                    <label htmlFor="scoring-profile" className="text-sm text-muted-foreground mb-2 block">
+                    <label htmlFor="scoring-profile" className="text-[13px] font-medium text-[#141a16] mb-2 block">
                       What are you selling?
                     </label>
                     <select
@@ -603,7 +635,7 @@ export default function NewSearchPage() {
                   </div>
 
                   <div>
-                    <span className="text-sm text-muted-foreground mb-2 block">Website</span>
+                    <span className="text-[13px] font-medium text-[#141a16] mb-2 block">Website</span>
                     <div className="tab-switcher" role="group" aria-label="Website filter">
                       {WEBSITE_OPTIONS.map((o) => (
                         <button
@@ -622,7 +654,7 @@ export default function NewSearchPage() {
                   {isRegistry && (
                     <>
                       <div>
-                        <label htmlFor="registered-within" className="text-sm text-muted-foreground mb-2 block">
+                        <label htmlFor="registered-within" className="text-[13px] font-medium text-[#141a16] mb-2 block">
                           Registered
                         </label>
                         <select
@@ -657,7 +689,7 @@ export default function NewSearchPage() {
                   {isGoogle && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label htmlFor="min-rating" className="text-sm text-muted-foreground mb-2 block">
+                      <label htmlFor="min-rating" className="text-[13px] font-medium text-[#141a16] mb-2 block">
                         Minimum rating
                       </label>
                       <select
@@ -672,7 +704,7 @@ export default function NewSearchPage() {
                       </select>
                     </div>
                     <div>
-                      <label htmlFor="min-reviews" className="text-sm text-muted-foreground mb-2 block">
+                      <label htmlFor="min-reviews" className="text-[13px] font-medium text-[#141a16] mb-2 block">
                         Minimum reviews
                       </label>
                       <select
@@ -706,7 +738,7 @@ export default function NewSearchPage() {
               <div className="flex gap-3">
                 <button
                   onClick={() => setStep(2)}
-                  className="px-6 py-3.5 bg-muted/50 font-medium hover:bg-muted transition flex items-center gap-2"
+                  className="btn-outline !py-3.5 !px-5"
                 >
                   <ArrowLeft className="w-5 h-5" />
                   Back
@@ -714,7 +746,7 @@ export default function NewSearchPage() {
                 <button
                   onClick={() => setStep(4)}
                   disabled={!formData.location.trim()}
-                  className="flex-1 py-3.5 bg-secondary text-white font-semibold hover:bg-secondary/90 transition flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="btn-primary flex-1 !py-3.5"
                 >
                   Continue
                   <ArrowRight className="w-5 h-5" />
@@ -727,23 +759,23 @@ export default function NewSearchPage() {
           {step === 4 && (
             <div>
               <div className="text-center mb-8">
-                <div className="w-16 h-16 bg-success/10 flex items-center justify-center mx-auto mb-4">
-                  <Sparkles className="w-8 h-8 text-success" />
+                <div className="w-14 h-14 rounded-full bg-success/10 flex items-center justify-center mx-auto mb-4">
+                  <Sparkles className="w-6 h-6 text-success" />
                 </div>
-                <h2 className="text-2xl font-bold mb-2">Ready to start!</h2>
+                <h2 className="text-[24px] font-medium tracking-tight mb-1.5">Ready to start!</h2>
                 <p className="text-muted-foreground">
                   Review your search settings.
                 </p>
               </div>
 
               {error && (
-                <div className="mb-6 p-4 bg-red-500/10 border border-red-500/30 text-red-500 text-sm flex items-center gap-2">
+                <div className="mb-6 p-4 rounded-[14px] bg-red-50 text-red-600 text-sm flex items-center gap-2">
                   <AlertCircle className="w-5 h-5" />
                   {error}
                 </div>
               )}
 
-              <div className="bg-muted/30 p-6 mb-6 space-y-4">
+              <div className="rounded-[18px] bg-[#f6f7f4] p-5 sm:p-6 mb-6 space-y-3.5 text-[14px]">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Country:</span>
                   <span className="font-medium">{country.flag} {country.name}</span>
@@ -795,12 +827,14 @@ export default function NewSearchPage() {
                   <span className="font-medium">~{formData.estimatedLeads}</span>
                 </div>
                 <div className="flex justify-between border-t border-border pt-4">
-                  <span className="text-muted-foreground">Credits to reserve:</span>
-                  <span className="font-bold text-primary">{formData.estimatedLeads}</span>
+                  <span className="text-muted-foreground">Credits:</span>
+                  <span className="font-bold text-primary">
+                    {unlimitedCredits ? 'Unlimited' : `${formData.estimatedLeads} reserved`}
+                  </span>
                 </div>
               </div>
 
-              <div className="mb-6 p-4 border border-border text-sm flex gap-3">
+              <div className="mb-6 p-4 rounded-[16px] border border-black/[0.06] text-sm flex gap-3">
                 <Scale className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                 <div>
                   <p className="font-medium mb-1">Cold email rules in {country.name}</p>
@@ -811,7 +845,7 @@ export default function NewSearchPage() {
               <div className="flex gap-3">
                 <button
                   onClick={() => setStep(3)}
-                  className="px-6 py-3.5 bg-muted/50 font-medium hover:bg-muted transition flex items-center gap-2"
+                  className="btn-outline !py-3.5 !px-5"
                 >
                   <ArrowLeft className="w-5 h-5" />
                   Back
@@ -819,7 +853,7 @@ export default function NewSearchPage() {
                 <button
                   onClick={handleSubmit}
                   disabled={isLoading}
-                  className="flex-1 py-3.5 bg-success text-white font-semibold hover:bg-green-600 transition flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="btn-secondary flex-1 !py-3.5"
                 >
                   {isLoading ? (
                     <>
@@ -836,8 +870,7 @@ export default function NewSearchPage() {
               </div>
             </div>
           )}
-        </div>
-      </div>
-    </div>
+      </Panel>
+    </Page>
   );
 }

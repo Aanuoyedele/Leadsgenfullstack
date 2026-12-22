@@ -24,8 +24,22 @@ import {
   MessageCircle,
   Landmark,
   ShieldAlert,
-  UserRound
+  UserRound,
+  CalendarCheck,
+  Copy,
+  Check,
+  AlertTriangle,
+  Search
 } from 'lucide-react';
+import {
+  ResearchFields,
+  PRIORITY,
+  WEBSITE_NEED,
+  MATCH_CONFIDENCE,
+  TRADING_STATUS,
+  ADDRESS_TYPE,
+  BOOKING_PLATFORM,
+} from '@/components/research';
 
 const CONTACT_RULES: Record<string, { label: string; tone: string; detail: string }> = {
   ok: {
@@ -40,12 +54,12 @@ const CONTACT_RULES: Record<string, { label: string; tone: string; detail: strin
   },
   published_only: {
     label: 'Published address only',
-    tone: 'text-[#9a6f16] bg-[#f6f0e6]',
+    tone: 'text-[#9a6f16] bg-[#fcece6]',
     detail: 'Only email an address the business published itself, about its business, with an unsubscribe link.',
   },
   check_entity: {
     label: 'Check legal form',
-    tone: 'text-[#9a6f16] bg-[#f6f0e6]',
+    tone: 'text-[#9a6f16] bg-[#fcece6]',
     detail: 'UK business of unknown legal form: email only if it is a limited company or LLP.',
   },
 };
@@ -64,7 +78,7 @@ const EMAIL_SOURCE_LABELS: Record<string, string> = {
   hunter: 'via Hunter',
 };
 
-interface Lead {
+interface Lead extends ResearchFields {
   id: string;
   name: string;
   category?: string;
@@ -168,16 +182,16 @@ export default function LeadDetailsModal({ lead, isOpen, onClose }: LeadDetailsM
   if (!isOpen || !lead) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="bg-white border border-[#e3e6e2] w-full max-w-2xl max-h-[90vh] overflow-hidden shadow-2xl">
+    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm">
+      <div className="bg-white w-full max-w-2xl max-h-[92vh] sm:max-h-[90vh] overflow-hidden shadow-2xl rounded-t-[24px] sm:rounded-[24px] pb-[env(safe-area-inset-bottom)] sm:pb-0">
         {/* Header */}
-        <div className="p-6 border-b border-[#e3e6e2] flex items-start justify-between bg-[#f6f7f5] to-white">
+        <div className="p-6 border-b border-black/[0.05] flex items-start justify-between bg-white">
           <div className="flex-1 pr-4">
             <button 
               onClick={openGoogleProfile}
               className="group"
             >
-              <h2 className="text-2xl font-bold text-left text-[#14201a] group-hover:text-primary transition flex items-center gap-2">
+              <h2 className="text-[22px] font-medium tracking-tight text-left text-[#141a16] group-hover:text-primary transition flex items-center gap-2">
                 {lead.name}
                 <ExternalLink className="w-5 h-5 opacity-0 group-hover:opacity-100 transition" />
               </h2>
@@ -189,7 +203,7 @@ export default function LeadDetailsModal({ lead, isOpen, onClose }: LeadDetailsM
               const score = lead.aiScore ?? lead.qualityScore;
               if (score == null) return null;
               return (
-                <span className={`inline-block mt-2 px-3 py-1 text-sm font-medium tabular-nums ${
+                <span className={`inline-block mt-2 rounded-full px-3 py-1 text-[13px] font-medium tabular-nums ${
                   score >= 70
                     ? 'bg-[#e6f0ea] text-[#2f7d4f]'
                     : score >= 45
@@ -203,16 +217,18 @@ export default function LeadDetailsModal({ lead, isOpen, onClose }: LeadDetailsM
           </div>
           <button
             onClick={onClose}
-            className="p-2 hover:bg-[#f6f7f5] transition text-[#5c665f] hover:text-[#14201a]"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f1f3ef] transition text-black/55 hover:text-black"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-6 overflow-y-auto max-h-[calc(90vh-200px)]">
+        <div className="p-4 sm:p-6 overflow-y-auto max-h-[calc(92vh-180px)] sm:max-h-[calc(90vh-200px)]">
+          <ResearchSection lead={lead} />
+
           {lead.scoreReasons && lead.scoreReasons.length > 0 && (
-            <div className="mb-6 border border-[#e3e6e2] p-4">
+            <div className="mb-6 rounded-[18px] border border-black/[0.06] p-4">
               <div className="eyebrow text-[#5c665f] mb-3">Why this score</div>
               <ul className="space-y-1.5">
                 {lead.scoreReasons.map((r) => (
@@ -239,7 +255,7 @@ export default function LeadDetailsModal({ lead, isOpen, onClose }: LeadDetailsM
                 href={`https://www.google.com/maps/search/${encodeURIComponent(lead.address)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-start gap-3 p-4 bg-[#f6f7f5] hover:bg-[#f6f7f5] transition border border-[#e3e6e2]"
+                className="flex items-start gap-3 p-4 rounded-[16px] bg-[#f6f7f4] hover:bg-[#eef0ec] transition"
               >
                 <MapPin className="w-5 h-5 text-[#5c665f] mt-0.5" />
                 <div>
@@ -252,7 +268,7 @@ export default function LeadDetailsModal({ lead, isOpen, onClose }: LeadDetailsM
             {lead.phone && (
               <a
                 href={`tel:${lead.phone}`}
-                className="flex items-start gap-3 p-4 bg-[#e6f0ea] hover:bg-[#cfe2d6] transition"
+                className="flex items-start gap-3 p-4 rounded-[16px] bg-[rgba(55,95,68,0.08)] hover:bg-[rgba(55,95,68,0.14)] transition"
               >
                 <Phone className="w-5 h-5 text-[#2f7d4f] mt-0.5" />
                 <div>
@@ -265,9 +281,9 @@ export default function LeadDetailsModal({ lead, isOpen, onClose }: LeadDetailsM
             {lead.email && (
               <a
                 href={`mailto:${lead.email}`}
-                className="flex items-start gap-3 p-4 bg-[#f6f0e6] hover:bg-[#ece0cc] transition"
+                className="flex items-start gap-3 p-4 rounded-[16px] bg-[rgba(228,86,46,0.08)] hover:bg-[rgba(228,86,46,0.14)] transition"
               >
-                <Mail className="w-5 h-5 text-[#a7824b] mt-0.5" />
+                <Mail className="w-5 h-5 text-[#e4562e] mt-0.5" />
                 <div>
                   <div className="text-xs text-[#5c665f] mb-1">
                     Email
@@ -283,7 +299,7 @@ export default function LeadDetailsModal({ lead, isOpen, onClose }: LeadDetailsM
                       <span className="ml-2 text-[#8a938c]">{EMAIL_SOURCE_LABELS[lead.emailSource]}</span>
                     )}
                   </div>
-                  <div className="text-sm font-medium text-[#a7824b] break-all">{lead.email}</div>
+                  <div className="text-sm font-medium text-[#e4562e] break-all">{lead.email}</div>
                 </div>
               </a>
             )}
@@ -293,7 +309,7 @@ export default function LeadDetailsModal({ lead, isOpen, onClose }: LeadDetailsM
                 href={lead.website}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-start gap-3 p-4 bg-[#edf0ee] hover:bg-[#dfe4e0] transition"
+                className="flex items-start gap-3 p-4 rounded-[16px] bg-[#f6f7f4] hover:bg-[#eef0ec] transition"
               >
                 <Globe className="w-5 h-5 text-primary mt-0.5" />
                 <div>
@@ -308,7 +324,7 @@ export default function LeadDetailsModal({ lead, isOpen, onClose }: LeadDetailsM
 
           {/* Registry & compliance */}
           {(lead.contactRestriction || lead.registrationNumber || lead.entityType) && (
-            <div className="mb-6 border border-[#e3e6e2] p-4 space-y-3">
+            <div className="mb-6 rounded-[18px] border border-black/[0.06] p-4 space-y-3">
               {lead.contactRestriction && CONTACT_RULES[lead.contactRestriction] && (
                 <div className="flex items-start gap-3">
                   <ShieldAlert className="w-5 h-5 text-[#5c665f] mt-0.5 shrink-0" />
@@ -353,7 +369,7 @@ export default function LeadDetailsModal({ lead, isOpen, onClose }: LeadDetailsM
               <h3 className="text-sm font-semibold text-[#5c665f] mb-3">Decision makers</h3>
               <ul className="space-y-2">
                 {lead.decisionMakers.map((d) => (
-                  <li key={d.name} className="flex items-start gap-3 p-3 bg-[#f6f7f5] border border-[#e3e6e2]">
+                  <li key={d.name} className="flex items-start gap-3 p-3 rounded-[14px] bg-[#f6f7f4]">
                     <UserRound className="w-5 h-5 text-[#5c665f] mt-0.5 shrink-0" />
                     <div className="text-sm">
                       <div className="font-medium text-[#14201a]">{d.name}</div>
@@ -370,7 +386,7 @@ export default function LeadDetailsModal({ lead, isOpen, onClose }: LeadDetailsM
 
           {/* Rating */}
           {lead.rating && (
-            <div className="flex items-center gap-3 p-4 bg-[#f6f7f5] mb-6 border border-[#e3e6e2]">
+            <div className="flex items-center gap-3 p-4 rounded-[16px] bg-[#f6f7f4] mb-6">
               <div className="flex items-center gap-1">
                 {[1, 2, 3, 4, 5].map((star) => (
                   <Star
@@ -392,21 +408,21 @@ export default function LeadDetailsModal({ lead, isOpen, onClose }: LeadDetailsM
           {(enrichedData.employeeCount || enrichedData.yearEstablished || lead.priceLevel) && (
             <div className="grid grid-cols-3 gap-4 mb-6">
               {enrichedData.employeeCount && (
-                <div className="text-center p-4 bg-[#edf0ee]">
+                <div className="text-center p-4 rounded-[16px] bg-[#f6f7f4]">
                   <Users className="w-6 h-6 mx-auto text-primary mb-2" />
                   <div className="text-sm font-medium text-[#14201a]">{enrichedData.employeeCount}</div>
                   <div className="text-xs text-[#5c665f]">Employees</div>
                 </div>
               )}
               {enrichedData.yearEstablished && (
-                <div className="text-center p-4 bg-[#f6f0e6]">
-                  <Building2 className="w-6 h-6 mx-auto text-[#a7824b] mb-2" />
+                <div className="text-center p-4 rounded-[16px] bg-[rgba(228,86,46,0.08)]">
+                  <Building2 className="w-6 h-6 mx-auto text-[#e4562e] mb-2" />
                   <div className="text-sm font-medium text-[#14201a]">{enrichedData.yearEstablished}</div>
                   <div className="text-xs text-[#5c665f]">Established</div>
                 </div>
               )}
               {lead.priceLevel && (
-                <div className="text-center p-4 bg-[#e6f0ea]">
+                <div className="text-center p-4 rounded-[16px] bg-[rgba(55,95,68,0.08)]">
                   <DollarSign className="w-6 h-6 mx-auto text-[#2f7d4f] mb-2" />
                   <div className="text-sm font-medium text-[#14201a]">{lead.priceLevel}</div>
                   <div className="text-xs text-[#5c665f]">Price Level</div>
@@ -448,7 +464,7 @@ export default function LeadDetailsModal({ lead, isOpen, onClose }: LeadDetailsM
                 <Clock className="w-4 h-4" />
                 Opening Hours
               </h3>
-              <div className="bg-[#f6f7f5] p-4 space-y-1 text-sm border border-[#e3e6e2]">
+              <div className="rounded-[16px] bg-[#f6f7f4] p-4 space-y-1 text-sm">
                 {enrichedData.openingHours.map((hours, idx) => (
                   <div key={idx} className="text-[#14201a]">{hours}</div>
                 ))}
@@ -458,9 +474,9 @@ export default function LeadDetailsModal({ lead, isOpen, onClose }: LeadDetailsM
 
           {/* Business summary — only shown when enrichment actually produced one */}
           {aiSummary && (
-            <div className="border-t border-[#e3e6e2] pt-6">
+            <div className="border-t border-black/[0.05] pt-6">
               <h3 className="text-sm font-semibold text-[#5c665f] mb-3">Business summary</h3>
-              <div className="bg-[#f6f7f5] border border-[#e3e6e2] p-4 text-sm leading-relaxed text-[#14201a]">
+              <div className="rounded-[16px] bg-[#f6f7f4] p-4 text-sm leading-relaxed text-[#141a16]">
                 {aiSummary}
               </div>
             </div>
@@ -468,7 +484,7 @@ export default function LeadDetailsModal({ lead, isOpen, onClose }: LeadDetailsM
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-[#e3e6e2] flex items-center justify-between bg-[#f6f7f5]">
+        <div className="p-4 border-t border-black/[0.05] flex items-center justify-between gap-2 bg-white">
           <span className={`text-sm font-medium ${
             lead.enrichmentStatus === 'enriched' ? 'text-[#2f7d4f]' : 'text-[#8a938c]'
           }`}>
@@ -478,20 +494,165 @@ export default function LeadDetailsModal({ lead, isOpen, onClose }: LeadDetailsM
           <div className="flex items-center gap-2">
             <button
               onClick={openGoogleProfile}
-              className="px-4 py-2 bg-white border border-[#e3e6e2] font-medium hover:bg-[#f6f7f5] transition flex items-center gap-2 text-[#5c665f]"
+              className="btn-outline"
             >
               <ExternalLink className="w-4 h-4" />
               View on Google
             </button>
             <button
               onClick={onClose}
-              className="px-4 py-2 bg-primary text-white font-medium transition"
+              className="btn-primary"
             >
               Close
             </button>
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function ResearchFact({ label, value, warn }: { label: string; value?: string | null; warn?: boolean }) {
+  if (!value) return null;
+  return (
+    <div className="min-w-0">
+      <div className="text-[12px] text-[#5c665f]">{label}</div>
+      <div className={`text-sm font-medium break-words ${warn ? 'text-[#9a6f16]' : 'text-[#14201a]'}`}>{value}</div>
+    </div>
+  );
+}
+
+function ResearchSection({ lead }: { lead: Lead }) {
+  const [copied, setCopied] = useState(false);
+  const r = lead.research ?? {};
+  const hasAny =
+    lead.priority || lead.tradingName || lead.pitchAngle || lead.websiteNeed || r.note || r.evidence;
+  if (!hasAny) return null;
+
+  const pr = lead.priority ? PRIORITY[lead.priority] : null;
+  const match = lead.matchConfidence ? MATCH_CONFIDENCE[lead.matchConfidence] : null;
+  const showTradingAddress = lead.tradingAddress && lead.tradingAddress !== lead.address;
+
+  const copyPitch = async () => {
+    if (!lead.pitchAngle) return;
+    try {
+      await navigator.clipboard.writeText(lead.pitchAngle);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      /* clipboard blocked */
+    }
+  };
+
+  return (
+    <div className="mb-6 rounded-[18px] border border-black/[0.06] p-4 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="eyebrow text-[#5c665f]">Research</div>
+        {pr && (
+          <div className="flex items-center gap-2">
+            <span className={`rounded-full px-3 py-1 text-[13px] font-medium ${pr.cls}`}>{pr.label}</span>
+            <span className="text-[12px] text-[#5c665f] max-sm:hidden">{pr.hint}</span>
+          </div>
+        )}
+      </div>
+
+      {r.skipReason && (
+        <div className="flex items-start gap-2 rounded-xl bg-[#f6e6e6] p-3 text-sm text-[#a33636]">
+          <ShieldAlert className="w-4 h-4 mt-0.5 shrink-0" />
+          <span>{r.skipReason}</span>
+        </div>
+      )}
+
+      {match?.warn && (
+        <div className="flex items-start gap-2 rounded-xl bg-[#fcece6] p-3 text-sm text-[#9a6f16]">
+          <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+          <span>Match is {match.label.toLowerCase()}. Check this is the same business before you pitch.</span>
+        </div>
+      )}
+
+      {lead.pitchAngle && (
+        <div className="rounded-xl bg-[rgba(55,95,68,0.08)] p-3">
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <span className="text-[12px] font-medium text-[#375F44]">Pitch angle</span>
+            <button
+              onClick={copyPitch}
+              className="flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[12px] text-[#375F44] hover:bg-[#f1f3ef]"
+            >
+              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? 'Copied' : 'Copy'}
+            </button>
+          </div>
+          <p className="text-sm text-[#14201a]">{lead.pitchAngle}</p>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <ResearchFact label="Trades as" value={lead.tradingName && lead.tradingName !== lead.name ? lead.tradingName : null} />
+        <ResearchFact label="Trading address" value={showTradingAddress ? lead.tradingAddress : null} />
+        <ResearchFact label="Website need" value={lead.websiteNeed ? WEBSITE_NEED[lead.websiteNeed] ?? lead.websiteNeed : null} />
+        <ResearchFact label="Trading status" value={lead.tradingStatus ? TRADING_STATUS[lead.tradingStatus] ?? lead.tradingStatus : null} />
+        <ResearchFact label="Match confidence" value={match?.label} warn={match?.warn} />
+        <ResearchFact
+          label="Registered address"
+          value={lead.registeredAddressType ? ADDRESS_TYPE[lead.registeredAddressType] ?? lead.registeredAddressType : null}
+        />
+        <ResearchFact label="Company status" value={r.companyStatus} />
+        <ResearchFact label="Reviews" value={r.reviews} />
+        <ResearchFact label="Hours" value={r.hours} />
+      </div>
+
+      {lead.bookingUrl && (
+        <a
+          href={lead.bookingUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-2 rounded-xl bg-[#f6f7f4] p-3 text-sm text-[#14201a] hover:bg-[#eef0eb]"
+        >
+          <CalendarCheck className="w-4 h-4 text-[#375F44] shrink-0" />
+          <span className="min-w-0 truncate">
+            Books through {BOOKING_PLATFORM[lead.bookingPlatform ?? 'other'] ?? 'a booking page'} (not a website)
+          </span>
+          <ExternalLink className="w-3.5 h-3.5 ml-auto shrink-0 text-black/40" />
+        </a>
+      )}
+
+      {r.note && (
+        <div>
+          <div className="text-[12px] text-[#5c665f] mb-0.5">Note</div>
+          <p className="text-sm text-[#14201a]">{r.note}</p>
+        </div>
+      )}
+      {r.evidence && (
+        <div>
+          <div className="text-[12px] text-[#5c665f] mb-0.5">Evidence</div>
+          <p className="text-sm text-[#14201a] whitespace-pre-line">{r.evidence}</p>
+        </div>
+      )}
+      {r.companyNotes && (
+        <div>
+          <div className="text-[12px] text-[#5c665f] mb-0.5">Companies House notes</div>
+          <p className="text-sm text-[#14201a]">{r.companyNotes}</p>
+        </div>
+      )}
+      {r.sources && r.sources.length > 0 && (
+        <div>
+          <div className="flex items-center gap-1 text-[12px] text-[#5c665f] mb-1">
+            <Search className="w-3.5 h-3.5" /> Where we looked
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {r.sources.map((src) => (
+              <span key={src} className="rounded-full bg-[#f1f3ef] px-2.5 py-1 text-[12px] text-[#3b463f] break-all">
+                {src}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+      {lead.researchedAt && (
+        <div className="text-[12px] text-black/40">
+          Researched {new Date(lead.researchedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+        </div>
+      )}
     </div>
   );
 }

@@ -2,27 +2,15 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { 
-  Search, 
-  Download,
-  MapPin,
-  Star,
-  Phone,
-  Mail,
-  Globe,
-  ExternalLink,
-  Loader2,
-  ChevronLeft,
-  ChevronRight,
-  Filter,
-  Share2,
-  MailCheck
-} from 'lucide-react';
+import { Search, Download, MapPin, Star, Phone, Mail, Globe, ExternalLink, Share2, MailCheck, CalendarCheck } from 'lucide-react';
+import Link from 'next/link';
+import { Page, PageHeader, Panel, EmptyState, PageLoader, Pager, AVATAR_COLORS } from '@/components/dashboard/ui';
 import { useAuth } from '@/lib/auth-context';
 import { api } from '@/lib/api';
 import LeadDetailsModal from '@/components/LeadDetailsModal';
+import { PRIORITY, PRIORITY_FILTERS, WEBSITE_NEED, BOOKING_PLATFORM, type Priority, type ResearchFields } from '@/components/research';
 
-interface Lead {
+interface Lead extends ResearchFields {
   id: string;
   name: string;
   category: string;
@@ -57,7 +45,7 @@ function ExploreContent() {
   const { isLoading: authLoading, isAuthenticated } = useAuth();
   const [leads, setLeads] = useState<Lead[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') ?? '');
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
   const [filters, setFilters] = useState<{
     hasEmail: boolean;
@@ -66,7 +54,8 @@ function ExploreContent() {
     hasSocial: boolean;
     /** 'any' | 'without' | 'with' — 'without' is the ICP. */
     website: WebsiteFilter;
-    sort: 'recent' | 'quality';
+    sort: 'recent' | 'quality' | 'priority';
+    priority: Priority[];
   }>({
     hasEmail: false,
     verifiedEmail: false,
@@ -74,6 +63,7 @@ function ExploreContent() {
     hasSocial: false,
     website: 'any',
     sort: 'quality',
+    priority: [],
   });
   const [pagination, setPagination] = useState({
     page: 1,
@@ -110,6 +100,7 @@ function ExploreContent() {
           filters.website === 'any' ? undefined : filters.website === 'with',
         sort: filters.sort,
         jobId: jobId || undefined,
+        priority: filters.priority.length ? filters.priority : undefined,
       });
 
       if (result.data) {
@@ -139,80 +130,75 @@ function ExploreContent() {
     }
   };
 
-  if (authLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
-  }
+  if (authLoading) return <PageLoader />;
+
+  const toggles = [
+    { key: 'hasPhone' as const, label: 'Has phone', Icon: Phone },
+    { key: 'hasEmail' as const, label: 'Has email', Icon: Mail },
+    { key: 'verifiedEmail' as const, label: 'Verified email', Icon: MailCheck },
+    { key: 'hasSocial' as const, label: 'Has socials', Icon: Share2 },
+  ];
 
   return (
-    <div className="p-6 lg:p-8">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between mb-8">
-        <div>
-          <p className="text-sm text-[#8a938c] font-medium">Leads</p>
-          <h1 className="text-2xl font-bold text-[#14201a]">Explore Leads</h1>
-        </div>
-        
-        <button 
-          onClick={handleExport}
-          className="mt-4 md:mt-0 px-6 py-3 bg-primary text-white font-semibold transition-all flex items-center gap-2"
-        >
-          <Download className="w-5 h-5" />
-          Export All
-        </button>
-      </div>
+    <Page>
+      <PageHeader
+        eyebrow={jobId ? 'Leads from one search' : 'Leads'}
+        title="Explore"
+        accent="leads"
+        description={pagination.total ? `${pagination.total.toLocaleString()} leads match your filters` : undefined}
+        actions={
+          <>
+            {jobId && (
+              <Link href="/explore" className="btn-outline">
+                Show all leads
+              </Link>
+            )}
+            <button type="button" onClick={handleExport} className="btn-primary">
+              <Download className="h-4 w-4" />
+              Export all
+            </button>
+          </>
+        }
+      />
 
-      {/* Search & Filters */}
-      <div className="bg-white border border-[#e3e6e2] p-5 mb-6 shadow-sm">
-        <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-4">
+      {/* Search & filters */}
+      <Panel>
+        <form onSubmit={handleSearch} className="flex flex-col gap-3 md:flex-row">
           <div className="relative flex-1">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#8a938c]" />
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-black/35" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search leads by name, address, or category..."
-              className="w-full pl-12 pr-4 py-3 bg-[#f6f7f5] border border-[#e3e6e2] focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all"
+              placeholder="Search by name, address or category"
+              className="input-field !rounded-full !pl-11"
             />
           </div>
-          
-          <button type="submit" className="btn-primary shrink-0">
-            <Filter className="w-4 h-4" />
+          <button type="submit" className="btn-primary shrink-0 md:!px-6">
             Search
           </button>
         </form>
 
         {/* Website is the primary qualifier for this product, so it leads. */}
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 mt-4 pt-4 border-t border-[var(--border)]">
-          <div className="flex items-center gap-3">
-            <span className="eyebrow text-[var(--muted-foreground)]">Website</span>
-            <div className="tab-switcher">
-              {WEBSITE_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => {
-                    setFilters((f) => ({ ...f, website: option.value }));
-                    setPagination((p) => ({ ...p, page: 1 }));
-                  }}
-                  className={`tab-btn ${filters.website === option.value ? 'active' : ''}`}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-black/[0.05] pt-4">
+          <div className="tab-switcher w-full sm:w-auto">
+            {WEBSITE_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => {
+                  setFilters((f) => ({ ...f, website: option.value }));
+                  setPagination((p) => ({ ...p, page: 1 }));
+                }}
+                className={`tab-btn flex-1 whitespace-nowrap sm:flex-none ${filters.website === option.value ? 'active' : ''}`}
+              >
+                {option.label}
+              </button>
+            ))}
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {([
-              { key: 'hasPhone' as const, label: 'Has phone', Icon: Phone },
-              { key: 'hasEmail' as const, label: 'Has email', Icon: Mail },
-              { key: 'verifiedEmail' as const, label: 'Verified email', Icon: MailCheck },
-              { key: 'hasSocial' as const, label: 'Has socials', Icon: Share2 },
-            ]).map(({ key, label, Icon }) => (
+            {toggles.map(({ key, label, Icon }) => (
               <button
                 key={key}
                 type="button"
@@ -221,242 +207,277 @@ function ExploreContent() {
                   setPagination((p) => ({ ...p, page: 1 }));
                 }}
                 aria-pressed={filters[key]}
-                className={`px-3 py-2 border text-xs font-semibold uppercase tracking-wider flex items-center gap-2 transition ${
+                className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[12px] font-medium transition ${
                   filters[key]
-                    ? 'bg-[var(--primary)] text-white border-[var(--primary)]'
-                    : 'bg-[var(--card)] border-[var(--border-strong)] text-[var(--muted-foreground)] hover:border-[var(--primary)]'
+                    ? 'bg-[var(--primary)] text-white'
+                    : 'bg-[#f1f3ef] text-black/60 hover:text-black'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
+                <Icon className="h-3.5 w-3.5" />
                 {label}
               </button>
             ))}
           </div>
 
-          <label className="flex items-center gap-2 ml-auto">
-            <span className="eyebrow text-[var(--muted-foreground)]">Sort</span>
+          <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
+            <span className="text-[12px] text-black/50">Priority</span>
+            {PRIORITY_FILTERS.map(({ value, label }) => {
+              const on = filters.priority.includes(value);
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  title={PRIORITY[value].hint}
+                  aria-pressed={on}
+                  onClick={() => {
+                    setFilters((f) => ({
+                      ...f,
+                      priority: on ? f.priority.filter((p) => p !== value) : [...f.priority, value],
+                    }));
+                    setPagination((p) => ({ ...p, page: 1 }));
+                  }}
+                  className={`min-w-9 rounded-full px-3 py-2 text-[12px] font-medium transition ${
+                    on ? 'bg-[#141a16] text-white' : 'bg-[#f1f3ef] text-black/60 hover:text-black'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+
+          <label className="flex items-center gap-2 sm:ml-auto">
+            <span className="text-[12px] text-black/50">Sort</span>
             <select
               value={filters.sort}
               onChange={(e) => {
-                setFilters((f) => ({ ...f, sort: e.target.value as 'recent' | 'quality' }));
+                setFilters((f) => ({ ...f, sort: e.target.value as 'recent' | 'quality' | 'priority' }));
                 setPagination((p) => ({ ...p, page: 1 }));
               }}
-              className="border border-[var(--border-strong)] bg-[var(--card)] px-3 py-2 text-sm focus:outline-none focus:border-[var(--primary)]"
+              className="rounded-full border-0 bg-[#f1f3ef] px-3.5 py-2 text-[13px] text-[#141a16] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
             >
               <option value="quality">Best prospects</option>
+              <option value="priority">Research priority</option>
               <option value="recent">Most recent</option>
             </select>
           </label>
         </div>
-      </div>
+      </Panel>
 
       {/* Results */}
       {isLoading ? (
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        </div>
+        <PageLoader />
       ) : leads.length > 0 ? (
         <>
-          <div className="text-sm text-[#5c665f] mb-4">
-            Showing {leads.length} of {pagination.total} leads
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-            {leads.map((lead) => (
-              <div
-                key={lead.id}
-                className="bg-white border border-[#e3e6e2] p-5 hover:border-primary/30 transition-all card-hover"
-              >
-                <div className="flex items-start justify-between mb-3">
-                  <button 
-                    onClick={() => {
-                      const query = encodeURIComponent(`${lead.name} ${lead.address || ''}`);
-                      window.open(`https://www.google.com/maps/search/${query}`, '_blank');
-                    }}
-                    className="font-semibold text-lg leading-tight line-clamp-2 text-left text-[#14201a] hover:text-primary transition group"
-                  >
-                    {lead.name}
-                    <ExternalLink className="w-3.5 h-3.5 inline-block ml-1 opacity-0 group-hover:opacity-100 transition" />
-                  </button>
-                  {lead.qualityScore !== undefined && (
+          <p className="px-1 text-[13px] text-black/50">
+            Showing {leads.length} of {pagination.total.toLocaleString()} leads
+          </p>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+            {leads.map((lead, i) => {
+              const socials = lead.enrichments?.[0]?.socialLinks;
+              const socialCount = socials ? Object.keys(socials).length : 0;
+              const score = lead.qualityScore;
+              return (
+                <Panel key={lead.id} as="article" className="card-hover flex flex-col">
+                  <div className="flex items-start gap-3">
                     <span
-                      title={
-                        lead.scoreReasons?.length
-                          ? lead.scoreReasons
-                              .slice(0, 4)
-                              .map((r) => `${r.points > 0 ? '+' : ''}${r.points} ${r.label}`)
-                              .join('\n')
-                          : 'Prospect score (refines once the lead is enriched)'
-                      }
-                      className={`px-2 py-1 text-xs font-semibold shrink-0 ml-2 tabular-nums border ${
-                        lead.qualityScore >= 70
-                          ? 'bg-[#e6f0ea] text-[#2f7d4f] border-[rgba(47,125,79,0.25)]'
-                          : lead.qualityScore >= 45
-                          ? 'bg-[#f3ecd9] text-[#9a6f16] border-[rgba(154,111,22,0.25)]'
-                          : 'bg-[#f6f7f5] text-[#5c665f] border-[var(--border)]'
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] text-[16px] font-semibold text-white"
+                      style={{ background: AVATAR_COLORS[i % AVATAR_COLORS.length] }}
+                    >
+                      {lead.name.trim().charAt(0).toUpperCase() || '?'}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedLead(lead)}
+                        className="line-clamp-2 text-left text-[15px] font-medium leading-snug text-[#141a16] hover:text-[var(--primary)]"
+                      >
+                        {lead.name}
+                      </button>
+                      {lead.tradingName && (
+                        <p className="mt-0.5 truncate text-[12px] text-black/65" title={lead.tradingName}>
+                          Trades as <span className="font-medium text-[#141a16]">{lead.tradingName}</span>
+                        </p>
+                      )}
+                      {lead.category && <p className="mt-0.5 truncate text-[12px] capitalize text-black/50">{lead.category}</p>}
+                    </div>
+                    {score !== undefined && (
+                      <span
+                        title={
+                          lead.scoreReasons?.length
+                            ? lead.scoreReasons
+                                .slice(0, 4)
+                                .map((r) => `${r.points > 0 ? '+' : ''}${r.points} ${r.label}`)
+                                .join('\n')
+                            : 'Prospect score (refines once the lead is enriched)'
+                        }
+                        className={`flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-full text-[13px] font-semibold tabular-nums ${
+                          score >= 70
+                            ? 'bg-[rgba(55,95,68,0.1)] text-[#375F44]'
+                            : score >= 45
+                              ? 'bg-[rgba(228,86,46,0.1)] text-[#E4562E]'
+                              : 'bg-[#f1f3ef] text-black/55'
+                        }`}
+                      >
+                        {score}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {lead.priority && (
+                      <span
+                        title={PRIORITY[lead.priority].hint}
+                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ${PRIORITY[lead.priority].cls}`}
+                      >
+                        {PRIORITY[lead.priority].label}
+                      </span>
+                    )}
+                    {lead.websiteNeed && lead.websiteNeed !== 'unknown' ? (
+                      <span className={lead.websiteNeed === 'has_website' ? 'badge-accent' : 'badge-brand'}>
+                        {WEBSITE_NEED[lead.websiteNeed] ?? lead.websiteNeed}
+                      </span>
+                    ) : (
+                      <span className={lead.website ? 'badge-accent' : 'badge-brand'}>
+                        {lead.website ? 'Has website' : 'No website'}
+                      </span>
+                    )}
+                    {lead.email && lead.emailStatus === 'valid' && (
+                      <span className="badge-success">{lead.emailType === 'role' ? 'Email ✓ (generic)' : 'Email ✓'}</span>
+                    )}
+                    {lead.email && lead.emailStatus === 'risky' && <span className="badge-pending">Email unverified</span>}
+                    {socialCount > 0 && (
+                      <span className="badge-accent">
+                        {socialCount} social{socialCount > 1 ? 's' : ''}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="mt-3 space-y-1.5 text-[13px] text-black/55">
+                    {lead.address && (
+                      <p className="flex items-start gap-2">
+                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        <span className="line-clamp-2">{lead.address}</span>
+                      </p>
+                    )}
+                    {lead.rating && (
+                      <p className="flex items-center gap-2">
+                        <Star className="h-3.5 w-3.5 text-[#E4562E]" />
+                        {Number(lead.rating).toFixed(1)} · {lead.reviewCount || 0} reviews
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {lead.phone && (
+                      <a
+                        href={`tel:${lead.phone}`}
+                        className="flex items-center gap-1.5 rounded-full bg-[rgba(55,95,68,0.1)] px-3 py-1.5 text-[12px] font-medium text-[#375F44] hover:bg-[rgba(55,95,68,0.16)]"
+                      >
+                        <Phone className="h-3.5 w-3.5" />
+                        {lead.phone}
+                      </a>
+                    )}
+                    {lead.email && (
+                      <a
+                        href={`mailto:${lead.email}`}
+                        className="flex items-center gap-1.5 rounded-full bg-[#f1f3ef] px-3 py-1.5 text-[12px] font-medium text-black/65 hover:text-black"
+                      >
+                        <Mail className="h-3.5 w-3.5" />
+                        Email
+                      </a>
+                    )}
+                    {lead.bookingUrl && (
+                      <a
+                        href={lead.bookingUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-1.5 rounded-full bg-[#f1f3ef] px-3 py-1.5 text-[12px] font-medium text-black/65 hover:text-black"
+                      >
+                        <CalendarCheck className="h-3.5 w-3.5" />
+                        {BOOKING_PLATFORM[lead.bookingPlatform || 'other'] ?? 'Booking page'}
+                      </a>
+                    )}
+                    {lead.website && (
+                      <a
+                        href={lead.website}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-1.5 rounded-full bg-[rgba(228,86,46,0.1)] px-3 py-1.5 text-[12px] font-medium text-[#E4562E] hover:bg-[rgba(228,86,46,0.16)]"
+                      >
+                        <Globe className="h-3.5 w-3.5" />
+                        Website
+                      </a>
+                    )}
+                  </div>
+
+                  {lead.pitchAngle && lead.priority && ['A', 'B', 'C'].includes(lead.priority) && (
+                    <p className="mt-3 line-clamp-2 rounded-[12px] bg-[#f6f7f4] px-3 py-2 text-[12px] leading-snug text-black/65" title={lead.pitchAngle}>
+                      <span className="font-medium text-[#375F44]">Pitch: </span>
+                      {lead.pitchAngle}
+                    </p>
+                  )}
+
+                  <div className="mt-auto flex items-center justify-between gap-2 pt-4">
+                    <span
+                      className={`flex items-center gap-1.5 text-[12px] ${
+                        lead.enrichmentStatus === 'enriched' ? 'text-[#375F44]' : 'text-black/45'
                       }`}
                     >
-                      {lead.qualityScore}
+                      <span className={`h-1.5 w-1.5 rounded-full ${lead.enrichmentStatus === 'enriched' ? 'bg-[#375F44]' : 'bg-black/25'}`} />
+                      {lead.enrichmentStatus === 'enriched' ? 'Enriched' : 'Pending enrichment'}
                     </span>
-                  )}
-                </div>
-
-                {/* The qualifier that matters most for outreach */}
-                <div className="flex flex-wrap gap-1.5 mb-3">
-                  <span
-                    className={
-                      lead.website ? 'badge-accent' : 'badge-brand'
-                    }
-                  >
-                    {lead.website ? 'Has website' : 'No website'}
-                  </span>
-                  {lead.email && lead.emailStatus === 'valid' && (
-                    <span className="badge-success px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide">
-                      {lead.emailType === 'role' ? 'Email ✓ (generic)' : 'Email ✓'}
-                    </span>
-                  )}
-                  {lead.email && lead.emailStatus === 'risky' && (
-                    <span className="badge-pending px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide">
-                      Email unverified
-                    </span>
-                  )}
-                  {(() => {
-                    const socials = lead.enrichments?.[0]?.socialLinks;
-                    const count = socials ? Object.keys(socials).length : 0;
-                    return count > 0 ? (
-                      <span className="badge-accent">
-                        {count} social{count > 1 ? 's' : ''}
-                      </span>
-                    ) : null;
-                  })()}
-                </div>
-                
-                <div className="space-y-2 text-sm text-[#5c665f] mb-4">
-                  {lead.category && (
-                    <div className="text-primary font-medium">{lead.category}</div>
-                  )}
-                  {lead.address && (
-                    <div className="flex items-start gap-2">
-                      <MapPin className="w-4 h-4 mt-0.5 shrink-0" />
-                      <span className="line-clamp-2">{lead.address}</span>
-                    </div>
-                  )}
-                  {lead.rating && (
                     <div className="flex items-center gap-2">
-                      <Star className="w-4 h-4 text-[#9a6f16]" />
-                      <span>{Number(lead.rating).toFixed(1)} ({lead.reviewCount || 0} reviews)</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const query = encodeURIComponent(`${lead.name} ${lead.address || ''}`);
+                          window.open(`https://www.google.com/maps/search/${query}`, '_blank');
+                        }}
+                        className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-[#f1f3ef] text-black/55 hover:text-black"
+                        aria-label="Open in Google Maps"
+                        title="Open in Google Maps"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedLead(lead)}
+                        className="h-9 rounded-[12px] bg-[#141a16] px-3.5 text-[12px] font-medium text-white hover:bg-black"
+                      >
+                        View details
+                      </button>
                     </div>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap gap-2 mb-4">
-                  {lead.phone && (
-                    <a
-                      href={`tel:${lead.phone}`}
-                      className="flex items-center gap-1.5 px-3 py-1.5 bg-[#e6f0ea] text-[#2f7d4f] text-sm font-medium hover:bg-[#cfe2d6] transition"
-                    >
-                      <Phone className="w-3.5 h-3.5" />
-                      {lead.phone}
-                    </a>
-                  )}
-                  {lead.email && (
-                    <a
-                      href={`mailto:${lead.email}`}
-                      className="flex items-center gap-1.5 px-3 py-1.5 bg-[#edf0ee] text-primary text-sm font-medium hover:bg-[#dfe4e0] transition"
-                    >
-                      <Mail className="w-3.5 h-3.5" />
-                      Email
-                    </a>
-                  )}
-                  {lead.website && (
-                    <a
-                      href={lead.website}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-1.5 px-3 py-1.5 bg-[#f6f0e6] text-[#a7824b] text-sm font-medium hover:bg-[#ece0cc] transition"
-                    >
-                      <Globe className="w-3.5 h-3.5" />
-                      Website
-                    </a>
-                  )}
-                </div>
-
-                <div className="pt-3 border-t border-[#e3e6e2] flex items-center justify-between">
-                  <span className={`text-xs font-medium ${
-                    lead.enrichmentStatus === 'enriched' ? 'text-[#2f7d4f]' : 'text-[#8a938c]'
-                  }`}>
-                    {lead.enrichmentStatus === 'enriched' ? '✓ Enriched' : 'Pending enrichment'}
-                  </span>
-                  <button 
-                    onClick={() => setSelectedLead(lead)}
-                    className="text-primary text-sm font-medium hover:underline flex items-center gap-1"
-                  >
-                    View Details
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            ))}
+                  </div>
+                </Panel>
+              );
+            })}
           </div>
 
-          {/* Pagination */}
-          {pagination.pages > 1 && (
-            <div className="flex items-center justify-center gap-2">
-              <button
-                onClick={() => setPagination((p) => ({ ...p, page: p.page - 1 }))}
-                disabled={pagination.page === 1}
-                className="p-2 border border-[#e3e6e2] hover:bg-[#f6f7f5] hover:border-primary/30 disabled:opacity-50 transition-all"
-              >
-                <ChevronLeft className="w-5 h-5 text-[#5c665f]" />
-              </button>
-              <span className="px-4 py-2 text-sm text-[#5c665f]">
-                Page {pagination.page} of {pagination.pages}
-              </span>
-              <button
-                onClick={() => setPagination((p) => ({ ...p, page: p.page + 1 }))}
-                disabled={pagination.page === pagination.pages}
-                className="p-2 border border-[#e3e6e2] hover:bg-[#f6f7f5] hover:border-primary/30 disabled:opacity-50 transition-all"
-              >
-                <ChevronRight className="w-5 h-5 text-[#5c665f]" />
-              </button>
-            </div>
-          )}
+          <Pager page={pagination.page} pages={pagination.pages} onChange={(page) => setPagination((p) => ({ ...p, page }))} />
         </>
       ) : (
-        <div className="text-center py-20 bg-white border border-[#e3e6e2]">
-          <div className="w-20 h-20 mx-auto bg-[#edf0ee] rounded-full flex items-center justify-center mb-4">
-            <Search className="w-10 h-10 text-primary" />
-          </div>
-          <h3 className="text-xl font-semibold text-[#14201a] mb-2">No leads found</h3>
-          <p className="text-[#5c665f] mb-6">
-            {searchTerm ? 'Try adjusting your search or filters.' : 'Start a search to collect leads.'}
-          </p>
-          <button
-            onClick={() => router.push('/search/new')}
-            className="px-6 py-3 bg-primary text-white font-medium transition-all"
-          >
-            Start Searching
-          </button>
-        </div>
+        <EmptyState
+          icon={<Search className="h-6 w-6" />}
+          title="No leads found"
+          body={searchTerm ? 'Try adjusting your search or filters.' : 'Start a search to collect leads.'}
+          action={
+            <Link href="/search/new" className="btn-primary">
+              Start searching
+            </Link>
+          }
+        />
       )}
 
-      {/* Lead Details Modal */}
-      <LeadDetailsModal
-        lead={selectedLead}
-        isOpen={!!selectedLead}
-        onClose={() => setSelectedLead(null)}
-      />
-    </div>
+      <LeadDetailsModal lead={selectedLead} isOpen={!!selectedLead} onClose={() => setSelectedLead(null)} />
+    </Page>
   );
 }
 
 export default function ExplorePage() {
   return (
-    <Suspense fallback={
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    }>
+    <Suspense fallback={<PageLoader />}>
       <ExploreContent />
     </Suspense>
   );

@@ -36,6 +36,7 @@ export class CreditsService {
         available: 999999,
         reserved: 0,
         lifetime: 999999,
+        unlimited: true,
       };
     }
 
@@ -47,6 +48,7 @@ export class CreditsService {
       available: balance?.availableCredits || 0,
       reserved: balance?.reservedCredits || 0,
       lifetime: balance?.lifetimeCredits || 0,
+      unlimited: false,
     };
   }
 

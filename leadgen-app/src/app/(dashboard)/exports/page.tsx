@@ -2,17 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { 
-  Download,
-  FileText,
-  Clock,
-  CheckCircle,
-  AlertCircle,
-  Loader2,
-  RefreshCw,
-  File,
-  FileSpreadsheet
-} from 'lucide-react';
+import { Download, FileText, Clock, AlertCircle, Loader2, RefreshCw, FileSpreadsheet } from 'lucide-react';
+import Link from 'next/link';
+import { Page, PageHeader, Panel, StatusPill, EmptyState, PageLoader } from '@/components/dashboard/ui';
 import { useAuth } from '@/lib/auth-context';
 import { api } from '@/lib/api';
 
@@ -84,35 +76,8 @@ export default function ExportsPage() {
     }
   };
 
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'completed':
-        return <CheckCircle className="w-5 h-5 text-[#2f7d4f]" />;
-      case 'processing':
-        return <Loader2 className="w-5 h-5 text-primary animate-spin" />;
-      case 'failed':
-        return <AlertCircle className="w-5 h-5 text-[#a33636]" />;
-      default:
-        return <Clock className="w-5 h-5 text-[#8a938c]" />;
-    }
-  };
-
-  const getStatusBadge = (status: string) => {
-    const styles: Record<string, string> = {
-      completed: 'bg-[#e6f0ea] text-[#2f7d4f] border-[#cfe2d6]',
-      processing: 'bg-[#edf0ee] text-primary border-[#dfe4e0]',
-      failed: 'bg-[#f4e3e3] text-[#a33636] border-[#e8cfcf]',
-      pending: 'bg-[#f6f7f5] text-[#5c665f] border-[#e3e6e2]',
-    };
-    return styles[status] || styles.pending;
-  };
-
-  const getFileIcon = (format: string) => {
-    if (format === 'xlsx' || format === 'excel') {
-      return <FileSpreadsheet className="w-6 h-6 text-[#2f7d4f]" />;
-    }
-    return <FileText className="w-6 h-6 text-primary" />;
-  };
+  const getFileIcon = (format: string) =>
+    format === 'xlsx' || format === 'excel' ? <FileSpreadsheet className="h-5 w-5" /> : <FileText className="h-5 w-5" />;
 
   const formatFileSize = (bytes?: number) => {
     if (!bytes) return 'Unknown';
@@ -121,126 +86,107 @@ export default function ExportsPage() {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
 
-  if (authLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
-  }
+  if (authLoading) return <PageLoader />;
+
+  const completed = exports.filter((e) => e.status === 'completed');
+  const rows = completed.reduce((s, e) => s + (e.rowCount || 0), 0);
 
   return (
-    <div className="p-6 lg:p-8">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between mb-8">
-        <div>
-          <p className="text-sm text-[#8a938c] font-medium">Files</p>
-          <h1 className="text-2xl font-bold text-[#14201a]">My Exports</h1>
-        </div>
-        
-        <button 
-          onClick={loadExports}
-          className="mt-4 md:mt-0 px-6 py-3 bg-white border border-[#e3e6e2] font-medium hover:bg-[#f6f7f5] hover:border-primary/30 transition-all flex items-center gap-2 text-[#5c665f]"
-        >
-          <RefreshCw className="w-5 h-5" />
-          Refresh
-        </button>
-      </div>
+    <Page>
+      <PageHeader
+        eyebrow="Files"
+        title="Your"
+        accent="exports"
+        description={exports.length ? `${completed.length} ready to download · ${rows.toLocaleString()} leads exported` : undefined}
+        actions={
+          <button type="button" onClick={loadExports} className="btn-outline">
+            <RefreshCw className="h-4 w-4" />
+            Refresh
+          </button>
+        }
+      />
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        </div>
+        <PageLoader />
       ) : exports.length > 0 ? (
-        <div className="space-y-4">
-          {exports.map((exp) => (
-            <div
-              key={exp.id}
-              className="bg-white border border-[#e3e6e2] p-5 hover:border-primary/30 transition-all"
-            >
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  <div className="w-14 h-14 bg-[#f6f7f5] flex items-center justify-center">
+        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          {exports.map((exp) => {
+            const name = exp.fileName || `export_${exp.id.slice(0, 8)}.${exp.format}`;
+            const excel = exp.format === 'xlsx' || exp.format === 'excel';
+            return (
+              <Panel key={exp.id} className="flex flex-col">
+                <div className="flex items-start gap-3">
+                  <span
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] ${
+                      excel ? 'bg-[rgba(55,95,68,0.1)] text-[#375F44]' : 'bg-[rgba(228,86,46,0.1)] text-[#E4562E]'
+                    }`}
+                  >
                     {getFileIcon(exp.format)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[15px] font-medium text-[#141a16]" title={name}>{name}</p>
+                    <p className="mt-0.5 flex items-center gap-1 text-[12px] text-black/45">
+                      <Clock className="h-3.5 w-3.5" />
+                      {new Date(exp.createdAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                    </p>
                   </div>
-                  
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <h3 className="font-semibold text-[#14201a]">
-                        {exp.fileName || `export_${exp.id.slice(0, 8)}.${exp.format}`}
-                      </h3>
-                      <span className={`px-2.5 py-0.5 text-xs font-medium uppercase border ${getStatusBadge(exp.status)}`}>
-                        {exp.status}
-                      </span>
-                    </div>
-                    
-                    <div className="flex flex-wrap items-center gap-4 text-sm text-[#5c665f]">
-                      <span className="flex items-center gap-1.5">
-                        <File className="w-4 h-4" />
-                        {exp.format.toUpperCase()} • {formatFileSize(exp.fileSizeBytes)}
-                      </span>
-                      <span className="flex items-center gap-1.5">
-                        <Clock className="w-4 h-4" />
-                        {new Date(exp.createdAt).toLocaleString()}
-                      </span>
-                      <span className="bg-[#edf0ee] text-primary px-2 py-0.5 text-xs font-medium">
-                        {exp.rowCount || 0} leads
-                      </span>
-                    </div>
-                  </div>
+                  <StatusPill status={exp.status} />
                 </div>
 
-                <div className="flex items-center gap-3">
-                  {getStatusIcon(exp.status)}
-                  
+                <div className="mt-5 grid grid-cols-3 gap-2">
+                  {[
+                    { label: 'Leads', value: (exp.rowCount || 0).toLocaleString() },
+                    { label: 'Format', value: exp.format.toUpperCase() },
+                    { label: 'Size', value: formatFileSize(exp.fileSizeBytes) },
+                  ].map((m) => (
+                    <div key={m.label} className="rounded-[14px] bg-[#f6f7f4] px-3 py-2">
+                      <p className="truncate text-[15px] font-medium tabular-nums text-[#141a16]">{m.value}</p>
+                      <p className="text-[11px] text-black/45">{m.label}</p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-4">
                   {exp.status === 'completed' && (
                     <button
+                      type="button"
                       onClick={() => handleDownload(exp)}
                       disabled={downloadingId === exp.id}
-                      className="px-5 py-2.5 bg-primary text-white font-medium transition-all flex items-center gap-2 disabled:opacity-50"
+                      className="btn-primary w-full"
                     >
-                      {downloadingId === exp.id ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Download className="w-4 h-4" />
-                      )}
+                      {downloadingId === exp.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
                       Download
                     </button>
                   )}
-
-                  {exp.status === 'processing' && (
-                    <span className="text-sm text-primary font-medium bg-[#edf0ee] px-3 py-1.5">
-                      Processing...
-                    </span>
+                  {(exp.status === 'processing' || exp.status === 'pending') && (
+                    <p className="flex items-center justify-center gap-2 rounded-[12px] bg-[#f6f7f4] py-2.5 text-[13px] text-black/55">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Preparing file…
+                    </p>
                   )}
-
                   {exp.status === 'failed' && (
-                    <span className="text-sm text-[#a33636] font-medium bg-[#f4e3e3] px-3 py-1.5">
+                    <p className="flex items-center justify-center gap-2 rounded-[12px] bg-red-50 py-2.5 text-[13px] text-red-600">
+                      <AlertCircle className="h-4 w-4" />
                       Export failed
-                    </span>
+                    </p>
                   )}
                 </div>
-              </div>
-            </div>
-          ))}
+              </Panel>
+            );
+          })}
         </div>
       ) : (
-        <div className="text-center py-20 bg-white border border-[#e3e6e2]">
-          <div className="w-20 h-20 mx-auto bg-[#edf0ee] rounded-full flex items-center justify-center mb-4">
-            <Download className="w-10 h-10 text-primary" />
-          </div>
-          <h3 className="text-xl font-semibold text-[#14201a] mb-2">No exports yet</h3>
-          <p className="text-[#5c665f] mb-6">
-            Export your leads from the Explore or History page to download them here.
-          </p>
-          <button
-            onClick={() => router.push('/explore')}
-            className="px-6 py-3 bg-primary text-white font-medium transition-all"
-          >
-            Go to Explore
-          </button>
-        </div>
+        <EmptyState
+          icon={<Download className="h-6 w-6" />}
+          title="No exports yet"
+          body="Export your leads from the Leads or History page and they'll be ready to download here."
+          action={
+            <Link href="/explore" className="btn-primary">
+              Go to Leads
+            </Link>
+          }
+        />
       )}
-    </div>
+    </Page>
   );
 }
