@@ -2,7 +2,7 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { PrismaService } from '../../prisma/prisma.service';
-import { QUEUES } from '../queues';
+import { QUEUES, WORKER_OPTIONS } from '../queues';
 import * as XLSX from 'xlsx';
 
 interface ExportJobData {
@@ -13,7 +13,7 @@ interface ExportJobData {
   format: 'csv' | 'xlsx';
 }
 
-@Processor(QUEUES.EXPORT)
+@Processor(QUEUES.EXPORT, WORKER_OPTIONS)
 export class ExportProcessor extends WorkerHost {
   private readonly logger = new Logger(ExportProcessor.name);
 

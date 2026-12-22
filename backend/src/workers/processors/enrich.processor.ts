@@ -23,7 +23,7 @@ import { DecisionMaker } from '../../sources/source.types';
 import { computeLeadScore } from '../../common/lead-scoring';
 import { normalizeFilters } from '../../common/job-filters';
 import { rankEmails } from '../../common/email-extract';
-import { QUEUES } from '../queues';
+import { QUEUES, WORKER_OPTIONS } from '../queues';
 
 interface EnrichJobData {
   leadId: string;
@@ -31,7 +31,7 @@ interface EnrichJobData {
   website?: string;
 }
 
-@Processor(QUEUES.ENRICH)
+@Processor(QUEUES.ENRICH, WORKER_OPTIONS)
 export class EnrichProcessor extends WorkerHost {
   private readonly logger = new Logger(EnrichProcessor.name);
 

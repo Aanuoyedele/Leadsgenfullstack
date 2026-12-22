@@ -8,7 +8,7 @@ import { CreditsService } from '../../credits/credits.service';
 import { GooglePlacesService, PlaceResult } from '../services/google-places.service';
 import { normalizeFilters, rejectByWebsite, rejectBySearchResult } from '../../common/job-filters';
 import { DirectoryFactoryService } from '../../directories/services/directory-factory.service';
-import { QUEUES } from '../queues';
+import { QUEUES, WORKER_OPTIONS } from '../queues';
 import { Prisma } from '@prisma/client';
 import { classifySocialUrl } from '../../common/social-links';
 import { countryConfig } from '../../common/countries';
@@ -29,7 +29,7 @@ interface ScrapeJobData {
   resuming?: boolean;
 }
 
-@Processor(QUEUES.SCRAPE)
+@Processor(QUEUES.SCRAPE, WORKER_OPTIONS)
 export class ScrapeProcessor extends WorkerHost {
   private readonly logger = new Logger(ScrapeProcessor.name);
 

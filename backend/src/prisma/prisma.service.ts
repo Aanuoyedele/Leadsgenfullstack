@@ -22,11 +22,15 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
   private keepAlive?: NodeJS.Timeout;
 
   /**
-   * Neon suspends an idle branch after ~5 minutes and takes several seconds to
-   * wake, which makes the first request after a quiet spell time out. A cheap
-   * periodic ping keeps the branch warm for as long as this process is alive.
+   * Optional ping that stops Neon suspending the branch after ~5 idle minutes.
+   *
+   * OFF by default: a ping every 4 minutes keeps the compute running 24/7,
+   * which uses up Neon's free monthly compute hours. withRetry() already
+   * handles the few-second wake-up after a quiet spell. Set DB_KEEPALIVE=true
+   * only on a paid plan where always-on compute is wanted.
    */
   private startKeepAlive() {
+    if (process.env.DB_KEEPALIVE !== 'true') return;
     const intervalMs = 4 * 60 * 1000;
     this.keepAlive = setInterval(() => {
       this.$queryRaw`SELECT 1`.catch((error) => {

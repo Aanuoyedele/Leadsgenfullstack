@@ -1,4 +1,4 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Controller('health')
@@ -6,14 +6,25 @@ export class HealthController {
   constructor(private prisma: PrismaService) {}
 
   /**
-   * Render pings this to decide whether the instance is live, and any hit here
-   * also wakes a free-tier instance that has spun down. Deliberately unauthenticated.
+   * Liveness check for the platform. Deliberately unauthenticated.
+   *
+   * By default it does NOT touch the database: platform health checks run every
+   * few seconds, and querying Neon on each one keeps the branch awake 24/7 and
+   * burns the free-tier compute quota. Pass ?db=1 to check the database too.
    */
   @Get()
-  async check() {
+  async check(@Query('db') db?: string) {
     const startedAt = Date.now();
-    let database = 'down';
+    const base = {
+      uptimeSeconds: Math.round(process.uptime()),
+      timestamp: new Date().toISOString(),
+    };
 
+    if (db !== '1' && db !== 'true') {
+      return { status: 'ok', ...base };
+    }
+
+    let database = 'down';
     try {
       // Retry once: a suspended branch can lose the first attempt while waking.
       await this.prisma.withRetry(() => this.prisma.$queryRaw`SELECT 1`);
@@ -25,9 +36,8 @@ export class HealthController {
     return {
       status: database === 'up' ? 'ok' : 'degraded',
       database,
-      uptimeSeconds: Math.round(process.uptime()),
       latencyMs: Date.now() - startedAt,
-      timestamp: new Date().toISOString(),
+      ...base,
     };
   }
 }
